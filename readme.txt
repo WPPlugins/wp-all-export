@@ -2,8 +2,8 @@
 Contributors: soflyy
 Tags: wordpress, xml, csv, datafeed, export
 Requires at least: 3.6.1
-Tested up to: 3.8
-Stable tag: 0.9.0
+Tested up to: 4.1
+Stable tag: 0.9.1
 
 ALPHA: WP All Export makes it easy to export WordPress data into an XML file. 
 
@@ -36,6 +36,9 @@ Either: -
 2. Export options
 
 == Changelog ==
+
+= 0.9.1 =
+* critical security fix - stopping non-logged in users from accessing adminInit http://www.wpallimport.com/2015/02/wp-import-4-1-1-mandatory-security-update/
 
 = 0.9 =
 * Initial release on WordPress.org.
