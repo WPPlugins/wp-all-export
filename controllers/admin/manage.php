@@ -254,19 +254,91 @@ class PMXE_Admin_Manage extends PMXE_Controller_Admin {
 			$export_data = array();
 			
 			if ( ! $export->getById($id)->isEmpty()){
-				$template = new PMXI_Template_Record();
-				if ( ! empty($export->options['template_name'])) { 
-					$template->getByName($export->options['template_name']);
-					if ( ! $template->isEmpty() ){
-						$export_data[] = $template->toArray(TRUE);
-						$uploads = wp_upload_dir();
-						$targetDir = $uploads['basedir'] . DIRECTORY_SEPARATOR . PMXI_Plugin::TEMP_DIRECTORY;
-						$export_file_name = "templates_".uniqid().".txt";
-						file_put_contents($targetDir . DIRECTORY_SEPARATOR . $export_file_name, json_encode($export_data));						
-						PMXI_download::csv($targetDir . DIRECTORY_SEPARATOR . $export_file_name);						
-					}					
-				}
+				
+				$export_data[] = $export->options['tpl_data'];
+				$uploads   = wp_upload_dir();
+				$targetDir = $uploads['basedir'] . DIRECTORY_SEPARATOR . PMXI_Plugin::TEMP_DIRECTORY;
+				
+				$export_file_name = "WP All Import Template - " . $export->friendly_name . ".txt";
+
+				file_put_contents($targetDir . DIRECTORY_SEPARATOR . $export_file_name, json_encode($export_data));						
+				
+				PMXI_download::csv($targetDir . DIRECTORY_SEPARATOR . $export_file_name);		
+
 			}
+		}
+	}
+
+	/*
+	 * Download bundle for WP All Import
+	 *
+	 */
+	public function bundle(){				
+
+		$nonce = (!empty($_REQUEST['_wpnonce'])) ? $_REQUEST['_wpnonce'] : '';
+		if ( ! wp_verify_nonce( $nonce, '_wpnonce-download_bundle' ) ) {		    
+		    die( __('Security check', 'wp_all_export_plugin') ); 
+		} else {
+
+			$uploads  = wp_upload_dir();
+
+			//generate temporary folder
+			$tmp_dir    = $uploads['basedir'] . DIRECTORY_SEPARATOR . PMXE_Plugin::TEMP_DIRECTORY . DIRECTORY_SEPARATOR . md5($nonce) . DIRECTORY_SEPARATOR;
+			$bundle_dir = $tmp_dir . 'bundle' . DIRECTORY_SEPARATOR;
+
+			// clear tmp dir
+			wp_all_export_rrmdir($tmp_dir);
+
+			@mkdir($tmp_dir);
+
+			$id = PMXE_Plugin::$session->update_previous;
+
+			if (empty($id))
+				$id = $this->input->get('id');
+
+			$export = new PMXE_Export_Record();					
+			
+			if ( ! $export->getById($id)->isEmpty())
+			{					
+
+				$friendly_name = str_replace(":", "_", $export->friendly_name);
+
+				@mkdir($bundle_dir);
+
+				if ( ! empty($export->options['tpl_data']))
+				{
+					$template_data = array($export->options['tpl_data']);					
+					$template      = "WP All Import Template - " . $friendly_name . ".txt";
+
+					file_put_contents($bundle_dir . $template, json_encode($template_data));
+
+					$readme = __("The other two files in this zip are the export file containing all of your data and the import template for WP All Import. \n\nTo import this data, create a new import with WP All Import and upload this zip file.", "wp_all_export_plugin");	
+
+					file_put_contents($bundle_dir . 'readme.txt', $readme);
+				}
+
+				$is_secure_import = PMXE_Plugin::getInstance()->getOption('secure');
+
+				if ( ! $is_secure_import)
+				{
+					$filepath = get_attached_file($export->attch_id);
+				}
+				else
+				{
+					$filepath = wp_all_export_get_absolute_path($export->options['filepath']);
+				}				
+				
+				@copy( $filepath, $bundle_dir . basename($filepath) );				
+
+				$bundle_path = $tmp_dir . sanitize_file_name($friendly_name) . '.zip';
+
+				PMXE_Zip::zipDir($bundle_dir, $bundle_path);
+
+				$bundle_url = $uploads['baseurl'] . str_replace($uploads['basedir'], '', $bundle_path);
+
+				PMXE_download::zip($bundle_url);						
+
+			}			
 		}
 	}
 
@@ -289,19 +361,21 @@ class PMXE_Admin_Manage extends PMXE_Controller_Admin {
 
 			$filepath = '';
 			
-			if ( ! $export->getById($id)->isEmpty()){
-
-
-				if ( ! $is_secure_import){
-					$filepath = wp_get_attachment_url($export->attch_id);
+			if ( ! $export->getById($id)->isEmpty())
+			{
+				if ( ! $is_secure_import)
+				{
+					$filepath = get_attached_file($export->attch_id);					
 				}
-				else{
+				else
+				{
 					$filepath = wp_all_export_get_absolute_path($export->options['filepath']);
 				}				
 
-				if ( @file_exists($filepath) ){
-
-					switch ($export['options']['export_to']) {
+				if ( @file_exists($filepath) )
+				{
+					switch ($export['options']['export_to']) 
+					{
 						case 'xml':
 							PMXE_download::xml($filepath);		
 							break;
@@ -313,13 +387,14 @@ class PMXE_Admin_Manage extends PMXE_Controller_Admin {
 							wp_redirect(add_query_arg('pmxe_nt', urlencode(__('File format not supported', 'pmxe_plugin')), $this->baseUrl)); die();
 							break;
 					}
-
 				}	
-				else{
+				else
+				{
 					wp_redirect(add_query_arg('pmxe_nt', urlencode(__('The exported file is missing and can\'t be downloaded. Please re-run your export to re-generate it.', 'pmxe_plugin')), $this->baseUrl)); die();
 				}
 			}
-			else {
+			else 
+			{
 				wp_redirect(add_query_arg('pmxe_nt', urlencode(__('The exported file is missing and can\'t be downloaded. Please re-run your export to re-generate it.', 'pmxe_plugin')), $this->baseUrl)); die();
 			}		
 		}

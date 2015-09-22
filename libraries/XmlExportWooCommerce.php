@@ -22,6 +22,8 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 			return self::$instance;
 		}
 
+		public static $products_data = null;
+
 		private $init_fields = array(			
 			array(
 				'name'  => 'SKU',
@@ -42,7 +44,7 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 
 		public static $is_active = true;
 
-		public function __construct(){			
+		private function __construct(){			
 
 			if ( ! class_exists('WooCommerce') 
 				or ( XmlExportEngine::$exportOptions['export_type'] == 'specific' and ! in_array('product', XmlExportEngine::$post_types) ) 
@@ -55,10 +57,24 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 				'_visibility', '_stock_status', '_downloadable', '_virtual', '_regular_price', '_sale_price', '_purchase_note', '_featured', '_weight', '_length',
 				'_width', '_height', '_sku', '_sale_price_dates_from', '_sale_price_dates_to', '_price', '_sold_individually', '_manage_stock', '_stock', '_upsell_ids', '_crosssell_ids',
 				'_downloadable_files', '_download_limit', '_download_expiry', '_download_type', '_product_url', '_button_text', '_backorders', '_tax_status', '_tax_class', '_product_image_gallery', '_default_attributes',
-				'total_sales', '_product_attributes'
+				'total_sales', '_product_attributes', '_product_version'
 			);		
 
 			$this->_product_data = array('_sku', '_price', '_regular_price','_sale_price', '_stock_status', '_stock', '_visibility', '_product_url', 'total_sales', 'attributes');
+
+			if ( empty(PMXE_Plugin::$session) ) // if cron execution
+			{
+				$id = $_GET['export_id'];
+				$export = new PMXE_Export_Record();
+				$export->getById($id);	
+				if ( ! $export->isEmpty() and $export->options['export_to'] == 'csv'){	
+					$this->init_additional_data();
+				}
+			} 
+			else
+			{
+				self::$products_data = PMXE_Plugin::$session->get('products_data');								
+			}
 
 			add_filter("wp_all_export_init_fields",    		array( &$this, "filter_init_fields"), 10, 1);
 			add_filter("wp_all_export_default_fields", 		array( &$this, "filter_default_fields"), 10, 1);
@@ -89,6 +105,8 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 
 				}
 
+				$filters['product_data']['fields']['tx_product_shipping_class'] = 'Shipping Class';
+
 				$filters['other'] = array(
 					'title'  => __('Advanced', 'wp_all_export_plugin'),
 					'fields' => array()
@@ -99,14 +117,15 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 					foreach ($this->_woo_data as $woo_key) {
 						if ( ! in_array($woo_key, $this->_product_data))
 						{
-							$filters['other']['fields']['cf_' . $woo_key] = $woo_key;							
+							$filters['other']['fields']['cf_' . $woo_key] = ucwords(str_replace("_", " ", trim($woo_key, "_")));							
 						}
 					}
 
 					if ( ! empty(self::$_existing_attributes) )
 					{									
 						foreach (self::$_existing_attributes as $key => $tx_name) {							
-							$filters['other']['fields']['tx_' . $tx_name] = $tx_name;							
+							$tx = get_taxonomy($tx_name);
+							$filters['other']['fields']['tx_' . $tx_name] = $tx->label;
 						}
 					}
 				}
@@ -154,7 +173,7 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 						if ( ! in_array($woo_key, $this->_product_data) )
 						{
 							$other_fields[] = array(
-								'name'  => $woo_key,
+								'name'  => ucwords(str_replace("_", " ", trim($woo_key, "_"))),
 								'label' => $woo_key,
 								'type'  => 'woo'								
 							);
@@ -168,13 +187,15 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 							continue;
 					
 						$other_fields[$key]['auto'] = true;					
+						$other_fields[$key]['name'] = ucwords(str_replace("_", " ", trim($other_fields[$key]['name'])));
 					}
 					
 					if ( ! empty(self::$_existing_attributes) )
 					{
 						foreach (self::$_existing_attributes as $key => $tx_name) {
+							$tx = get_taxonomy($tx_name);
 							$other_fields[] = array(
-								'name'  => $tx_name,
+								'name'  => $tx->label,
 								'label' => $tx_name,
 								'type'  => 'attr'								
 							);							
@@ -217,7 +238,33 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 						);
 
 					}					
-				}				
+				}		
+
+				if ( ! empty($available_data['existing_taxonomies']) )	{
+					$existing_taxonomies = $available_data['existing_taxonomies'];
+					$available_data['existing_taxonomies'] = array();
+					foreach ($existing_taxonomies as $tx_name) {
+						$tx = get_taxonomy($tx_name);
+						if ($tx_name == 'product_shipping_class')
+						{
+							$available_data['product_fields'][] = array(
+								'name'  => 'Shipping Class',
+								'label' => $tx_name,
+								'type'  => 'cats',
+								'auto'  => true
+							);
+						}
+						else
+						{							
+							$available_data['existing_taxonomies'][] = 	array(
+								'name'  => ($tx_name == 'product_type') ? 'Product Type' : $tx->label,
+								'label' => $tx_name,
+								'type'  => 'cats',
+								'auto'  => true
+							);						
+						}						
+					}
+				}
 
 				return $available_data;
 			}
@@ -274,6 +321,30 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 
 		}
 
+		public function init_additional_data()
+		{
+			if ( ! self::$is_active ) return;								
+
+			if ( empty(self::$products_data) or 'PMXE_Admin_Manage' == PMXE_Plugin::getInstance()->getAdminCurrentScreen()->base )
+			{				
+
+				self::$products_data = array();				
+
+				global $wpdb;
+
+				$table_prefix = $wpdb->prefix;
+
+				self::$products_data['attributes'] = $wpdb->get_results($wpdb->prepare("SELECT DISTINCT meta_key FROM {$table_prefix}postmeta 
+						WHERE {$table_prefix}postmeta.meta_key LIKE %s AND {$table_prefix}postmeta.meta_key NOT LIKE %s", 'attribute_%', 'attribute_pa_%'));				
+
+				if ( ! empty(PMXE_Plugin::$session) )
+				{ 
+					PMXE_Plugin::$session->set('products_data', self::$products_data);
+					PMXE_Plugin::$session->save_data();
+				}
+			}
+		}
+
 		protected function prepare_export_data( $record, $options, $elId )
 		{
 			$data = array();
@@ -282,7 +353,7 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 			{									
 				$implode_delimiter = ($options['delimiter'] == ',') ? '|' : ',';			
 
-				$element_name = ( ! empty($options['cc_name'][$elId]) ) ? str_replace(" ", "_", $options['cc_name'][$elId]) : 'untitled_' . $elId;				
+				$element_name = ( ! empty($options['cc_name'][$elId]) ) ? $options['cc_name'][$elId] : 'untitled_' . $elId;				
 				$fieldSnipped = ( ! empty($options['cc_php'][$elId]) and ! empty($options['cc_code'][$elId]) ) ? $options['cc_code'][$elId] : false;
 
 				switch ($options['cc_value'][$elId]) 
@@ -300,6 +371,7 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 							}
 						}
 
+						// combine taxonomies attributes
 						if ( ! empty(self::$_existing_attributes))
 						{
 							foreach (self::$_existing_attributes as $taxonomy_slug) {
@@ -333,6 +405,19 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 
 							}
 						}
+
+						// combine custom attributes
+						if ( ! empty(self::$products_data['attributes']))
+						{
+							foreach (self::$products_data['attributes'] as $attribute) 
+							{
+								$attribute_name = ucfirst(str_replace('attribute_', '', $attribute->meta_key));
+
+								$data['Attribute Name (' . $attribute_name . ')']  = $attribute_name;
+								$data['Attribute Value (' . $attribute_name . ')'] = get_post_meta($record->ID, $attribute->meta_key, true);
+							}
+						}
+
 						break;
 					
 					default:
@@ -344,11 +429,7 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 							foreach ($cur_meta_values as $key => $cur_meta_value) 
 							{
 								switch ($options['cc_label'][$elId]) 
-								{
-									case 'attributes':
-										
-
-										break;
+								{									
 									case '_downloadable_files':
 										
 										$files = maybe_unserialize($cur_meta_value);
@@ -408,16 +489,15 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 			return $data;
 		}
 
-		public function export_csv( & $article, & $titles, $record, $options, $elId )
+		public function export_csv( & $article, & $titles, $record, $options, $element_key )
 		{
 			if ( ! self::$is_active ) return;		
 
-			$data_to_export = $this->prepare_export_data( $record, $options, $elId );
+			$data_to_export = $this->prepare_export_data( $record, $options, $element_key );
 
 			foreach ($data_to_export as $key => $data) 
 			{
-				$article[$key] = $data;
-				if ( ! in_array($key, $titles) ) $titles[] = $key;
+				$article[$key] = $data;								
 			}
 
 		}
@@ -428,6 +508,7 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 			{
 				case 'attributes':
 
+					// headers for taxonomy attributes
 					if ( ! empty(self::$_existing_attributes))
 					{
 						foreach (self::$_existing_attributes as $taxonomy_slug) {
@@ -436,6 +517,18 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 							
 							$headers[] = 'Attribute Name (' . $taxonomy_slug . ')';
 							$headers[] = 'Attribute Value (' . $taxonomy_slug . ')';
+						}
+					}
+
+					// headers for custom attributes
+					if ( ! empty(self::$products_data['attributes']))
+					{
+						foreach (self::$products_data['attributes'] as $attribute) 
+						{
+							$attribute_name = ucfirst(str_replace('attribute_', '', $attribute->meta_key));
+
+							$headers[] = 'Attribute Name (' . $attribute_name . ')';
+							$headers[] = 'Attribute Value (' . $attribute_name . ')';							
 						}
 					}
 
@@ -457,73 +550,11 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 
 			foreach ($data_to_export as $key => $data) 
 			{				
-				$xmlWriter->startElement(str_replace("-", "_", preg_replace('/[^a-z0-9_]/i', '', sanitize_title($key))));
+				$xmlWriter->startElement(str_replace("-", "_", preg_replace('/[^a-z0-9_]/i', '', $key)));
 					$xmlWriter->writeCData($data);
 				$xmlWriter->endElement();				
 			}
 
-		}
-
-		public function render( & $i ){			
-			
-			if ( self::$is_active and ! empty($this->_woo_data) ){
-				?>										
-				<p class="wpae-available-fields-group"><?php _e("WooCommerce", "wp_all_export_plugin"); ?><span class="wpae-expander">+</span></p>
-				<div class="wpae-custom-field">
-					<ul>
-						<li>
-							<div class="default_column" rel="">								
-								<label class="wpallexport-element-label"><?php _e("All WooCommerce Data", "wp_all_export_plugin"); ?></label>															
-								<input type="hidden" name="rules[]" value="pmxe_woo"/>															
-							</div>
-						</li>
-						<?php
-						foreach ($this->_woo_data as $cur_meta_key) {		
-							if ( strpos($cur_meta_key, 'attribute_pa_') === 0 ) continue;																											
-							?>
-							<li class="pmxe_woo">
-								<div class="custom_column" rel="<?php echo ($i + 1);?>">
-									<label class="wpallexport-xml-element">&lt;<?php echo $cur_meta_key; ?>&gt;</label>
-									<input type="hidden" name="ids[]" value="1"/>
-									<input type="hidden" name="cc_label[]" value="<?php echo $cur_meta_key; ?>"/>										
-									<input type="hidden" name="cc_php[]" value=""/>										
-									<input type="hidden" name="cc_code[]" value=""/>
-									<input type="hidden" name="cc_sql[]" value=""/>
-									<input type="hidden" name="cc_options[]" value=""/>										
-									<input type="hidden" name="cc_type[]" value="woo"/>										
-									<input type="hidden" name="cc_value[]" value="<?php echo $cur_meta_key; ?>"/>
-									<input type="hidden" name="cc_name[]" value="<?php echo str_replace(" ", "_", $cur_meta_key);?>"/>
-								</div>
-							</li>
-							<?php
-							$i++;												
-						}		
-						if ( ! empty($this->_existing_attributes) ){									
-							foreach ($this->_existing_attributes as $key => $tx_name) {
-								?>
-								<li class="pmxe_woo">
-									<div class="custom_column" rel="<?php echo ($i + 1);?>">														
-										<label class="wpallexport-xml-element">&lt;<?php echo $tx_name; ?>&gt;</label>
-										<input type="hidden" name="ids[]" value="1"/>
-										<input type="hidden" name="cc_label[]" value="<?php echo $tx_name; ?>"/>			
-										<input type="hidden" name="cc_php[]" value=""/>
-										<input type="hidden" name="cc_code[]" value=""/>	
-										<input type="hidden" name="cc_sql[]" value=""/>		
-										<input type="hidden" name="cc_options[]" value=""/>
-										<input type="hidden" name="cc_type[]" value="attr"/>
-										<input type="hidden" name="cc_value[]" value="<?php echo $tx_name; ?>"/>
-										<input type="hidden" name="cc_name[]" value="<?php echo str_replace(" ", "_", $tx_name);?>"/>
-									</div>
-								</li>
-								<?php
-								$i++;
-							}
-						}
-						?>
-					</ul>
-				</div>									
-				<?php
-			}
 		}		
 
 		/**

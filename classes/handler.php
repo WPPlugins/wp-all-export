@@ -126,7 +126,9 @@ class PMXE_Handler extends PMXE_Session {
 
     public function clean_session( $import_id = 'new' ){    
 
-		delete_option('_wpallexport_session_' . $import_id . '_');		
+		delete_option('_wpallexport_session_' . $import_id . '_');
+		delete_option('_wpallexport_session_expires_' . $import_id . '_');		
 
     }
+
 }

@@ -283,6 +283,7 @@ if ( ! class_exists('XmlExportEngine') ){
 		public function init_additional_data(){
 
 			$this->woo_order_export->init_additional_data();
+			$this->woo_export->init_additional_data();
 
 		}
 
@@ -458,14 +459,14 @@ if ( ! class_exists('XmlExportEngine') ){
 						
 						foreach ($this->available_data[$section['content']] as $field) {	
 							switch ($section['content']) {
-								case 'existing_meta_keys':
+								case 'existing_meta_keys':								
 									?>
-									<option value="<?php echo 'cf_' . $field; ?>"><?php echo $field; ?></option>							
+									<option value="<?php echo 'cf_' . (is_array($field) ? $field['label'] : $field); ?>"><?php echo (is_array($field) ? $field['name'] : $field); ?></option>							
 									<?php							
 									break;
 								case 'existing_taxonomies':
 									?>
-									<option value="<?php echo 'tx_' . $field; ?>"><?php echo $field; ?></option>							
+									<option value="<?php echo 'tx_' . (is_array($field) ? $field['label'] : $field); ?>"><?php echo (is_array($field) ? $field['name'] : $field); ?></option>							
 									<?php							
 									break;
 								

@@ -72,7 +72,7 @@
 							<div class="wpallexport-collapsed-content" style="padding: 0;">
 								<div class="wpallexport-collapsed-content-inner">	
 									<div class="wpallexport-free-edition-notice" style="padding: 20px; margin-bottom: 10px;">
-										<a class="upgrade_link" target="_blank" href="http://www.wpallimport.com/upgrade-to-pro/?utm_source=free-plugin&amp;utm_medium=in-plugin&amp;utm_campaign=download-from-url"><?php _e('Upgrade to the professional edition of WP All Export to use this feature.','wp_all_export_plugin');?></a>
+										<a class="upgrade_link" target="_blank" href="http://www.wpallimport.com/upgrade-to-pro/?utm_source=free-plugin&amp;utm_medium=in-plugin&amp;utm_campaign=download-from-url"><?php _e('Upgrade to the professional edition of WP All Export to add filtering rules.','wp_all_export_plugin');?></a>
 									</div>
 									<input type="hidden" name="selected_post_type" value="<?php echo array_shift($post['cpt']); ?>"/>
 									<div class="wp_all_export_rule_inputs">
@@ -85,13 +85,13 @@
 											</tr>
 											<tr>
 												<td style="width: 25%;">
-													<select id="wp_all_export_xml_element" disabled="disabled">
+													<select id="wp_all_export_xml_element">
 														<option value=""><?php _e('Select Element', 'wp_all_export_plugin'); ?></option>																
 														<?php echo $engine->render_filters(); ?>						
 													</select>
 												</td>
 												<td style="width: 25%;" id="wp_all_export_available_rules">
-													<select id="wp_all_export_rule" disabled="disabled">
+													<select id="wp_all_export_rule">
 														<option value=""><?php _e('Select Rule', 'wp_all_export_plugin'); ?></option>							
 													</select>
 												</td>
@@ -195,9 +195,7 @@
 													<div class="input" style="margin:5px 0px;">
 														<label for="records_per_request"><?php _e('In each iteration, process', 'wp_all_export_plugin');?> <input type="text" name="records_per_iteration" style="vertical-align:middle; font-size:11px; background:#fff !important; width: 40px; text-align:center;" value="<?php echo esc_attr($post['records_per_iteration']) ?>" /> <?php _e('records', 'wp_all_export_plugin'); ?></label>
 														<a href="#help" class="wpallexport-help" style="position: relative; top: -2px;" title="<?php _e('WP All Export must be able to process this many records in less than your server\'s timeout settings. If your export fails before completion, to troubleshoot you should lower this number.', 'wp_all_export_plugin'); ?>">?</a>							
-													</div>
-													<!--h4><?php _e('File Type:', 'pmxe_plugin'); ?></h4-->
-																																																					
+													</div>																																																																	
 													<br>
 													<hr>
 													<p style="text-align:right;">

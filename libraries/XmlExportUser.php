@@ -185,7 +185,7 @@ if ( ! class_exists('XmlExportUser') ){
 
 		public static $is_active = true;
 
-		public function __construct()
+		private function __construct()
 		{			
 
 			if ( ( XmlExportEngine::$exportOptions['export_type'] == 'specific' and ! in_array('users', XmlExportEngine::$post_types) ) 

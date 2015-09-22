@@ -109,8 +109,16 @@
 					<p class="wpallexport-submit-buttons" <?php if ('advanced' == $post['export_type']) echo 'style="display:block;"';?>>
 						<input type="hidden" name="custom_type" value="">
 						<input type="hidden" name="is_submitted" value="1" />
+						<input type="hidden" name="auto_generate" value="0" />
+						
 						<?php wp_nonce_field('choose-cpt', '_wpnonce_choose-cpt'); ?>					
+					
+						<a href="javascript:void(0);" class="back rad3 auto-generate-template" style="float:none; background: #e4e6e6; padding: 0 50px;"><?php _e('Skip to Step 3', 'wp_all_export_plugin'); ?></a>
+
 						<input type="submit" class="button button-primary button-hero wpallexport-large-button" value="<?php _e('Continue to Step 2', 'wp_all_export_plugin') ?>" id="advanced_upload"/>
+
+						<span class="auto-generate-template"><?php _e('Auto Generate Export Template', 'wp_all_export_plugin'); ?></span>
+						
 					</p>
 					
 					<table><tr><td class="wpallexport-note"></td></tr></table>

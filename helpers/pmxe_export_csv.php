@@ -111,6 +111,22 @@ function pmxe_export_csv($exportQuery, $exportOptions, $preview = false, $is_cro
 								}
 							}
 
+							$attachment_imgs = get_posts( array(
+								'post_type' => 'attachment',
+								'posts_per_page' => -1,
+								'post_parent' => $record->ID,
+							) );
+
+							if ( ! empty($attachment_imgs)):
+
+								foreach ($attachment_imgs as $attach) {
+									if ( wp_attachment_is_image( $attach->ID ) and ! in_array($attach->ID, $attachment_ids)){
+										$attachment_ids[] = $attach->ID;
+									}
+								}
+
+							endif;
+
 							if ( ! empty($attachment_ids)):
 								$img_urls = array();
 								$img_titles = array();
@@ -330,9 +346,9 @@ function pmxe_export_csv($exportQuery, $exportOptions, $preview = false, $is_cro
 						break;
 
 						case 'woo':
-							
+
 							XmlExportWooCommerce::getInstance()->export_csv($article, $woo, $record, $exportOptions, $ID); 	
-							
+															
 							break;
 						
 						case 'woo_order':								
@@ -364,7 +380,8 @@ function pmxe_export_csv($exportQuery, $exportOptions, $preview = false, $is_cro
 							break;
 						
 						case 'cats':
-							if ( ! empty($exportOptions['cc_value'][$ID]) ){											
+							if ( ! empty($exportOptions['cc_value'][$ID]) ){	
+								$article[$element_name] = '';										
 								$txes_list = get_the_terms($record->ID, $exportOptions['cc_value'][$ID]);
 								if ( ! is_wp_error($txes_list) and ! empty($txes_list) ) {								
 																	
@@ -399,16 +416,19 @@ function pmxe_export_csv($exportQuery, $exportOptions, $preview = false, $is_cro
 										$article[$element_name] = apply_filters('pmxe_post_taxonomy', pmxe_filter(implode($implode_delimiter, $hierarchy_groups), $fieldSnipped), get_the_ID());
 									}																	
 									
-								}	
+								}
 								
 								if ( ! in_array($element_name, $taxes)) $taxes[] = $element_name;
 
 								if ($exportOptions['cc_label'][$ID] == 'product_type' and get_post_type() == 'product_variation'){ 
 									
-									$article[$element_name] = 'variable';										
-									$article['parent_sku'] = get_post_meta($record->post_parent, '_sku', true);																			
+									$article[$element_name] = 'variable';																			
 									
 								}	
+
+								if ($exportOptions['cc_label'][$ID] == 'product_type') $article['parent_sku']  = get_post_meta($record->post_parent, '_sku', true);		
+								//if ( ! in_array('parent_sku', $taxes)) $taxes[] = 'parent_sku';
+
 							}							
 							break;
 							
@@ -471,12 +491,14 @@ function pmxe_export_csv($exportQuery, $exportOptions, $preview = false, $is_cro
 						
 						break;
 					case 'cats':					
-						if ( ! empty($taxes) ){
+						if ( ! empty($taxes) )
+						{
+							
 							$tx = array_shift($taxes);
 							$headers[] = $tx;
-							if ($tx == 'product_type'){
-								$headers[] = 'parent_sku';
-							}	
+
+							if ( $exportOptions['cc_label'][$ID] == 'product_type' ) $headers[] = 'parent_sku';
+
 						}												
 						break;
 					case 'attr':
@@ -501,8 +523,8 @@ function pmxe_export_csv($exportQuery, $exportOptions, $preview = false, $is_cro
 						
 						break;
 					case 'woo':
-
-						XmlExportWooCommerce::getInstance()->get_element_header( $headers, $exportOptions, $ID );	
+						
+						XmlExportWooCommerce::getInstance()->get_element_header( $headers, $exportOptions, $ID );		
 						
 						break;
 

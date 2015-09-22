@@ -51,7 +51,7 @@ if ( ! class_exists('XmlExportWooCommerceOrder') ){
 
 		private $filter_sections = array();		
 
-		public function __construct()
+		private function __construct()
 		{			
 
 			if ( ! class_exists('WooCommerce') 

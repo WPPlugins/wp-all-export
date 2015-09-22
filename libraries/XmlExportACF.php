@@ -26,7 +26,7 @@ if ( ! class_exists('XmlExportACF') ){
 
 		private $_acf_groups = array();			
 
-		public function __construct() {			
+		private function __construct() {			
 							
 		}
 

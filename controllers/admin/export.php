@@ -81,7 +81,8 @@ class PMXE_Admin_Export extends PMXE_Controller_Admin {
 			'wp_query' => '',
 			'filter_rules_hierarhy' => '',
 			'product_matching_mode' => 'strict',
-			'wp_query_selector' => 'wp_query'
+			'wp_query_selector' => 'wp_query',
+			'auto_generate' => 0
 		));				
 
 		// Delete history
@@ -102,6 +103,48 @@ class PMXE_Admin_Export extends PMXE_Controller_Admin {
 			$engine = new XmlExportEngine($post, $this->errors);	
 			$engine->init_additional_data();													
 
+			if ( ! empty($post['auto_generate']) )
+			{
+				$auto_generate = array(
+					'ids' 		 => array(),
+					'cc_label' 	 => array(),
+					'cc_php' 	 => array(),
+					'cc_code' 	 => array(),
+					'cc_sql' 	 => array(),
+					'cc_type' 	 => array(),
+					'cc_options' => array(),
+					'cc_value' 	 => array(),
+					'cc_name' 	 => array()
+				);
+
+				$available_data     = $engine->init_available_data();				
+				$available_sections = apply_filters("wp_all_export_available_sections", $engine->get('available_sections'));
+				
+				foreach ($available_sections as $slug => $section) 
+				{
+					foreach ($available_data[$section['content']] as $field) 
+					{
+						if (is_array($field) and isset($field['auto']))
+						{
+							$auto_generate['ids'][] 	   = 1;
+							$auto_generate['cc_label'][]   = $field['label'];
+							$auto_generate['cc_php'][] 	   = 0;
+							$auto_generate['cc_code'][]    = '';
+							$auto_generate['cc_sql'][]     = '';
+							$auto_generate['cc_type'][]    = $field['type'];
+							$auto_generate['cc_options'][] = '';
+							$auto_generate['cc_value'][]   = $field['label'];
+							$auto_generate['cc_name'][]    = $field['name'];
+						}
+					}
+				}	
+				foreach ($auto_generate as $key => $value) 
+				{
+					PMXE_Plugin::$session->set($key, $value);	
+				}	
+				PMXE_Plugin::$session->save_data(); 		
+			}
+			
 		} 	
 		
 		if ($this->input->post('is_submitted') and ! $this->errors->get_error_codes()) {			
@@ -110,7 +153,14 @@ class PMXE_Admin_Export extends PMXE_Controller_Admin {
 
 			PMXE_Plugin::$session->save_data(); 				
 								
-			wp_redirect(add_query_arg('action', 'template', $this->baseUrl)); die();												
+			if ( ! empty($post['auto_generate']) )
+			{					
+				wp_redirect(add_query_arg('action', 'options', $this->baseUrl)); die();	
+			}	
+			else
+			{
+				wp_redirect(add_query_arg('action', 'template', $this->baseUrl)); die();												
+			}											
 			
 		}
 		
@@ -222,15 +272,21 @@ class PMXE_Admin_Export extends PMXE_Controller_Admin {
 				$post_types = PMXE_Plugin::$session->get('cpt');
 				if ( ! empty($post_types) )
 				{					
-					$post_type_details = get_post_type_object( array_shift($post_types) );					
-					$friendly_name = $post_type_details->labels->name . ' Export - ' . date("Y F d H:i");
+					if ( ! in_array('users', $post_types)){		
+						$post_type_details = get_post_type_object( array_shift($post_types) );					
+						$friendly_name = $post_type_details->labels->name . ' Export - ' . date("Y F d H:i");
+					}
+					else
+					{
+						$friendly_name = 'Users Export - ' . date("Y F d H:i");
+					}
 				}
 				else
 				{
 					$friendly_name = 'WP_Query Export - ' . date("Y F d H:i");
 				}			
 				$post['template_name'] = $friendly_name;
-			}			
+			}				
 
 			if ( ! $this->errors->get_error_codes()) {				
 				if ($this->isWizard) {					

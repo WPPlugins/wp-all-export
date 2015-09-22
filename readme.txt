@@ -2,7 +2,7 @@
 Contributors: soflyy, wpallimport
 Requires at least: 4.1
 Tested up to: 4.3
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 Tags: wordpress csv export, wordpress xml export, xml, csv, datafeed, export, migrate, export csv from wordpress, export xml from wordpress, advanced xml export, advanced csv export, export data, bulk csv export, export custom post type, export woocommerce products, export woocommerce orders, migrate woocommerce, csv export, export csv, xml export, export xml, csv exporter, datafeed
 
 WP All Export is an extremely powerful exporter that makes it easy to export any XML or CSV file from WordPress. 
@@ -34,7 +34,7 @@ For technical support from the developers, please consider purchasing WP All Exp
 
 * **Add rules to filter data:** WP All Export Pro makes it easy to export specific datasets. Want to export all WooCommerce orders over $100? Want to export all of the green shirts from your WooCommerce store? Want to export all new posts from 2014, except the ones added by Steve?
 
-	You can with a simple to use interface on the ‘New Export’ page in WP All Export Pro.
+	You can with a simple to use interface on the 'New Export' page in WP All Export Pro.
 
 * **Export WordPress users:** WP All Export Pro adds the ability to export WordPress users and all custom data associated with them. Available data is organized and cleaned up so you don’t need to know anything about how WordPress stores users in order to export them.
 
@@ -45,6 +45,18 @@ For technical support from the developers, please consider purchasing WP All Exp
 * **Guaranteed technical support via e-mail.**
 
 [Upgrade to the professional edition of WP All Export.](http://www.wpallimport.com/upgrade-to-wp-all-export-pro/?utm_source=wordpress.org&utm_medium=wordpress-dot-org-slash-wpae&utm_campaign=free+wp+all+export+plugin)
+
+= WordPress CSV Exports =
+
+A CSV is a very simple type of spreadsheet file where each column is separated by a comma. With WP All Export you can very easily set up a WordPress CSV export and control the order and title of the columns.
+
+Very often you'll want to edit your data with Microsoft Excel, Google Sheets, Numbers, or maybe something else. This is why a CSV export is so powerful - all spreadsheet software can read, edit, and save CSV files. WP All Export allows you edit your WordPress data using whatever spreadsheet software you are most comfortable with.
+
+= WordPress XML Exports =
+
+Sometimes you'll want to export your data so that some other tool, software, or service can use it. Very often they will require your data to be formatted as an XML file. XML is very similar to HTML, but you don't need to know anything about that in order to set up an XML export with WP All Export. 
+
+If you want to set up a WordPress XML export all you need to do is select 'XML' when configuring your export template. And just like a CSV export, an XML export will allow you to customize the element names and put them in any order you wish.
 
 == Premium Support ==
 Upgrade to the professional edition of WP All Export for premium support.
@@ -59,6 +71,17 @@ Either: -
 * Unzip wp-all-export.zip and upload the contents to /wp-content/plugins/, and then activate the plugin from the Plugins page in WordPress
 
 == Changelog ==
+
+= 1.0.1 =
+* fixed export taxonomy: name instead of slug
+* fixed pass data through php function
+* added advanced (custom fields) section to export woo orders
+* added draggable element deletion
+* added auto-generate product export fields
+* added 'attributes' field to product data
+* added button to download bundle for WP All Import
+* updated export file name
+* changed export files destination to /exports
 
 = 1.0.0 =
 * WP All Export exits beta

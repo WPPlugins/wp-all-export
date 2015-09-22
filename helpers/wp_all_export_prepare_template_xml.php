@@ -3,50 +3,39 @@
 function wp_all_export_prepare_template_xml($exportOptions, &$templateOptions)
 {
 	if ($exportOptions['ids']){			
+
+		$required_add_ons = array();
+		
 		$cf_list   = array();
 		$attr_list = array();
 		$taxs_list = array();
 		$acf_list  = array();
 		foreach ($exportOptions['ids'] as $ID => $value) {
 			if (empty($exportOptions['cc_type'][$ID])) continue;
-			$element_name = (!empty($exportOptions['cc_name'][$ID])) ? str_replace(" ", "_", $exportOptions['cc_name'][$ID]) : 'untitled_' . $ID;
+			$element_name = (!empty($exportOptions['cc_name'][$ID])) ? str_replace("-", "_", preg_replace('/[^a-z0-9_]/i', '', $exportOptions['cc_name'][$ID])) : 'untitled_' . $ID;
 			switch ($exportOptions['cc_type'][$ID]) {
 				case 'id':
 					$templateOptions['unique_key'] = '{'. $element_name .'[1]}';										
 					$templateOptions['tmp_unique_key'] = '{'. $element_name .'[1]}';	
 					break;
 				case 'title':	
+				case 'content':
+				case 'author':				
+				case 'parent':
+				case 'excerpt':
+				case 'slug':
 					$templateOptions[$exportOptions['cc_type'][$ID]] = '{'. $element_name .'[1]}';										
-					$templateOptions['is_update_title'] = 1;
-					break;
-				case 'content':	
-					$templateOptions[$exportOptions['cc_type'][$ID]] = '{'. $element_name .'[1]}';										
-					$templateOptions['is_update_content'] = 1;
-					break;
-				case 'author':
-					$templateOptions[$exportOptions['cc_type'][$ID]] = '{'. $element_name .'[1]}';										
-					$templateOptions['is_update_author'] = 1;
-					break;
+					$templateOptions['is_update_' . $exportOptions['cc_type'][$ID]] = 1;
+					break;	
+				case 'status':
+					$templateOptions['status_xpath'] = '{'. $element_name .'[1]}';
+					$templateOptions['is_update_status'] = 1;
+					break;								
 				case 'date':
 					$templateOptions[$exportOptions['cc_type'][$ID]] = '{'. $element_name .'[1]}';										
 					$templateOptions['is_update_dates'] = 1;
 					break;																			
-				case 'status':
-					$templateOptions['status_xpath'] = '{'. $element_name .'[1]}';
-					$templateOptions['is_update_status'] = 1;
-					break;
-				case 'parent':
-					$templateOptions['single_page_parent'] = '{'. $element_name .'[1]}';										
-					$templateOptions['is_update_parent'] = 1;
-					break;
-				case 'excerpt':
-					$templateOptions['post_excerpt'] = '{'. $element_name .'[1]}';
-					$templateOptions['is_update_excerpt'] = 1;
-					break;
-				case 'slug':
-					$templateOptions['post_slug'] = '{'. $element_name .'[1]}';
-					$templateOptions['is_update_slug'] = 1;
-					break;
+				
 				case 'post_type':
 					if ( empty($exportOptions['cpt']) ){
 						$templateOptions['is_override_post_type'] = 1;	
@@ -62,8 +51,17 @@ function wp_all_export_prepare_template_xml($exportOptions, &$templateOptions)
 					}
 					break;
 				case 'woo':
-					//$element_name = 'woo' . $element_name;
-					if ( ! empty($exportOptions['cc_value'][$ID]) ){												
+					
+					if ( ! empty($exportOptions['cc_value'][$ID]) )
+					{												
+						if (empty($required_add_ons['PMWI_Plugin']))
+						{
+							$required_add_ons['PMWI_Plugin'] = array(
+								'name' => 'WooCommerce Add-On Pro',
+								'paid' => true,
+								'url'  => 'http://www.wpallimport.com/woocommerce-product-import/'
+							);
+						}
 
 						$cf_list[] = $exportOptions['cc_label'][$ID];
 						switch ($exportOptions['cc_label'][$ID]) {												
@@ -176,12 +174,12 @@ function wp_all_export_prepare_template_xml($exportOptions, &$templateOptions)
 									
 									if (strpos($obj->name, "pa_") === 0 and strlen($obj->name) > 3)
 									{										
-										$templateOptions['attribute_name'][]  = '{attributename' . $obj->name .'[1]}';
-										$templateOptions['attribute_value'][] = '{attributevalue' . $obj->name .'[1]}';
-										$templateOptions['in_variations'][] = 1;
-										$templateOptions['is_visible'][] = 1;
-										$templateOptions['is_taxonomy'][] = 1;
-										$templateOptions['create_taxonomy_in_not_exists'][] = 1;	
+										$templateOptions['attribute_name'][]  = '{AttributeName' . $obj->name .'[1]}';
+										$templateOptions['attribute_value'][] = '{AttributeValue' . $obj->name .'[1]}';
+										$templateOptions['in_variations'][] = "1";
+										$templateOptions['is_visible'][] = "1";
+										$templateOptions['is_taxonomy'][] = "1";
+										$templateOptions['create_taxonomy_in_not_exists'][] = "1";	
 										$attr_list[] = $obj->name;
 									}
 								}
@@ -194,6 +192,15 @@ function wp_all_export_prepare_template_xml($exportOptions, &$templateOptions)
 					}
 					break;
 				case 'acf':					
+
+					if (empty($required_add_ons['PMAI_Plugin']))
+					{
+						$required_add_ons['PMAI_Plugin'] = array(
+							'name' => 'ACF Add-On Pro',
+							'paid' => true,
+							'url'  => 'http://www.wpallimport.com/advanced-custom-fields/?utm_source=wordpress.org&utm_medium=wpai-import-template&utm_campaign=free+wp+all+export+plugin'
+						);
+					}
 
 					$field_options = unserialize($exportOptions['cc_options'][$ID]);
 
@@ -466,5 +473,8 @@ function wp_all_export_prepare_template_xml($exportOptions, &$templateOptions)
 			$templateOptions['is_update_acf'] = 1;
 			$templateOptions['acf_list'] = $acf_list;
 		}
+
+		$templateOptions['required_add_ons'] = $required_add_ons;
+		
 	}
 }

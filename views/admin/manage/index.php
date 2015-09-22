@@ -128,16 +128,22 @@ $columns = apply_filters('pmxe_manage_imports_columns', $columns);
 								break;														
 							case 'name':
 								?>
-								<td>
+								<td style="min-width: 325px;">
 									<strong><?php echo $item['friendly_name']; ?></strong> <br>									
 									<div class="row-actions">										
 										<span class="edit"><a class="edit" href="<?php echo esc_url(add_query_arg(array('id' => $item['id'], 'action' => 'template'), $this->baseUrl)) ?>"><?php _e('Edit Template', 'wp_all_export_plugin') ?></a></span> |
 										<span class="edit"><a class="edit" href="<?php echo esc_url(add_query_arg(array('id' => $item['id'], 'action' => 'options'), $this->baseUrl)) ?>"><?php _e('Edit Options', 'wp_all_export_plugin') ?></a></span> |										
 										<?php if ( ! $is_secure_import and $item['attch_id']): ?>
-										<span class="update"><a class="update" href="<?php echo esc_url(add_query_arg(array('id' => $item['id'], 'action' => 'get_file', '_wpnonce' => wp_create_nonce( '_wpnonce-download_feed' )), $this->baseUrl)) ?>"><?php _e('Download', 'wp_all_export_plugin') ?></a></span> |
+										<span class="update"><a class="update" href="<?php echo esc_url(add_query_arg(array('id' => $item['id'], 'action' => 'get_file', '_wpnonce' => wp_create_nonce( '_wpnonce-download_feed' )), $this->baseUrl)) ?>"><?php echo strtoupper($item['options']['export_to']); ?></a></span> |
+											<?php if (! empty($item['options']['tpl_data'])):?>
+												<span class="update"><a class="update" href="<?php echo esc_url(add_query_arg(array('id' => $item['id'], 'action' => 'bundle', '_wpnonce' => wp_create_nonce( '_wpnonce-download_bundle' )), $this->baseUrl)) ?>"><?php _e('Bundle', 'wp_all_export_plugin'); ?></a></span> |
+											<?php endif; ?>
 										<?php endif; ?>
 										<?php if ($is_secure_import and ! empty($item['options']['filepath'])): ?>
-										<span class="update"><a class="update" href="<?php echo esc_url(add_query_arg(array('id' => $item['id'], 'action' => 'get_file', '_wpnonce' => wp_create_nonce( '_wpnonce-download_feed' )), $this->baseUrl)) ?>"><?php _e('Download', 'wp_all_export_plugin') ?></a></span> |
+										<span class="update"><a class="update" href="<?php echo esc_url(add_query_arg(array('id' => $item['id'], 'action' => 'get_file', '_wpnonce' => wp_create_nonce( '_wpnonce-download_feed' )), $this->baseUrl)) ?>"><?php echo strtoupper($item['options']['export_to']); ?></a></span> |
+											<?php if (! empty($item['options']['tpl_data'])):?>
+												<span class="update"><a class="update" href="<?php echo esc_url(add_query_arg(array('id' => $item['id'], 'action' => 'bundle', '_wpnonce' => wp_create_nonce( '_wpnonce-download_bundle' )), $this->baseUrl)) ?>"><?php _e('Bundle', 'wp_all_export_plugin'); ?></a></span> |
+											<?php endif; ?>
 										<?php endif; ?>
 										<span class="delete"><a class="delete" href="<?php echo esc_url(add_query_arg(array('id' => $item['id'], 'action' => 'delete'), $this->baseUrl)) ?>"><?php _e('Delete', 'wp_all_export_plugin') ?></a></span>										
 									</div>
@@ -193,16 +199,16 @@ $columns = apply_filters('pmxe_manage_imports_columns', $columns);
 										<a href="<?php echo add_query_arg(array('page' => 'pmxi-admin-import', 'id' => $item['options']['import_id'], 'deligate' => 'wpallexport'), remove_query_arg('page', $this->baseUrl)); ?>"><?php _e("Import with WP All Import", "wp_all_export_plugin"); ?></a>
 									<?php endif;?>			
 									<?php
-										if ( wp_all_export_is_compatible() and (empty($item['options']['cpt']) or ! in_array('shop_order', $item['options']['cpt']))){
-											$template = new PMXI_Template_Record();
-											if ( ! empty($item['options']['template_name'])) { 
-												$template->getByName($item['options']['template_name']);
-												if ( ! $template->isEmpty() ){
+										if ( empty($item['options']['cpt']) or ! in_array('shop_order', $item['options']['cpt'])) {
+											//$template = new PMXI_Template_Record();
+											if ( ! empty($item['options']['tpl_data'])) { 
+												//$template->getByName($item['options']['template_name']);
+												//if ( ! $template->isEmpty() ){
 													?>
 													<br/>
 													<a href="<?php echo add_query_arg(array('id' => $item['id'], 'action' => 'templates'), $this->baseUrl)?>"><?php _e('Download Import Templates', 'wp_all_export_plugin'); ?></a>
 													<?php
-												}
+												//}
 											}
 										}
 									?>													
@@ -304,7 +310,7 @@ $columns = apply_filters('pmxe_manage_imports_columns', $columns);
 								break;		
 							case 'actions':
 								?>
-								<td style="width: 130px;">
+								<td style="min-width: 130px;">
 									<?php if ( ! $item['processing'] and ! $item['executing'] ): ?>
 									<!--h2 style="float:left;"><a class="add-new-h2" href="<?php echo add_query_arg(array('id' => $item['id'], 'action' => 'edit'), $this->baseUrl); ?>"><?php _e('Edit', 'wp_all_export_plugin'); ?></a></h2-->
 									<h2 style="float:left;"><a class="add-new-h2" href="<?php echo add_query_arg(array('id' => $item['id'], 'action' => 'update'), $this->baseUrl); ?>"><?php _e('Run Export', 'wp_all_export_plugin'); ?></a></h2>

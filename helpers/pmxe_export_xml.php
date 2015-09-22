@@ -46,7 +46,7 @@ function pmxe_export_xml($exportQuery, $exportOptions, $preview = false, $is_cro
 
 						if (empty($exportOptions['cc_name'][$ID]) or empty($exportOptions['cc_type'][$ID])) continue;
 						
-						$element_name = ( ! empty($exportOptions['cc_name'][$ID]) ) ? str_replace(" ", "_", $exportOptions['cc_name'][$ID]) : 'untitled_' . $ID;				
+						$element_name = ( ! empty($exportOptions['cc_name'][$ID]) ) ? preg_replace('/[^a-z0-9_]/i', '', $exportOptions['cc_name'][$ID]) : 'untitled_' . $ID;				
 						$fieldSnipped = ( ! empty($exportOptions['cc_php'][$ID]) and ! empty($exportOptions['cc_code'][$ID]) ) ? $exportOptions['cc_code'][$ID] : false;
 
 						switch ($exportOptions['cc_type'][$ID]) {
@@ -90,6 +90,22 @@ function pmxe_export_xml($exportQuery, $exportOptions, $preview = false, $is_cro
 											}
 										}
 									}
+
+									$attachment_imgs = get_posts( array(
+										'post_type' => 'attachment',
+										'posts_per_page' => -1,
+										'post_parent' => $record->ID,
+									) );
+
+									if ( ! empty($attachment_imgs)):
+
+										foreach ($attachment_imgs as $attach) {
+											if ( wp_attachment_is_image( $attach->ID ) and ! in_array($attach->ID, $attachment_ids)){
+												$attachment_ids[] = $attach->ID;
+											}
+										}
+
+									endif;
 
 									if ( ! empty($attachment_ids)):
 
@@ -249,7 +265,7 @@ function pmxe_export_xml($exportQuery, $exportOptions, $preview = false, $is_cro
 							case 'woo':						
 								
 								XmlExportWooCommerce::getInstance()->export_xml($xmlWriter, $record, $exportOptions, $ID); 								
-															
+
 								break;
 							case 'woo_order':								
 								
@@ -295,55 +311,58 @@ function pmxe_export_xml($exportQuery, $exportOptions, $preview = false, $is_cro
 								}
 								break;
 							case 'cats':
-								if ( ! empty($exportOptions['cc_value'][$ID]) ){																						
-									$txes_list = get_the_terms($record->ID, $exportOptions['cc_value'][$ID]);
-									if ( ! is_wp_error($txes_list)) {								
-																				
-										$txes_ids = array();										
-										$hierarchy_groups = array();
-																				
-										if ( ! empty($txes_list) ):
-											foreach ($txes_list as $t) {																						
-												$txes_ids[] = $t->term_id;
-											}
-
-											foreach ($txes_list as $t) {
-												if ( wp_all_export_check_children_assign($t->term_id, $exportOptions['cc_value'][$ID], $txes_ids) ){
-													$ancestors = get_ancestors( $t->term_id, $exportOptions['cc_value'][$ID] );
-													if (count($ancestors) > 0){
-														$hierarchy_group = array();
-														for ( $i = count($ancestors) - 1; $i >= 0; $i-- ) { 															
-															$term = get_term_by('id', $ancestors[$i], $exportOptions['cc_value'][$ID]);
-															if ($term){
-																$hierarchy_group[] = $term->name;
-															}
-														}
-														$hierarchy_group[]  = $t->name;
-														$hierarchy_groups[] = implode(">", $hierarchy_group);
-													}
-													else{
-														$hierarchy_groups[] = $t->name;
-													}
-												}
-											}		
-
-											if ( ! empty($hierarchy_groups) ){
-
-												$xmlWriter->startElement($element_name);
-													$xmlWriter->writeCData(apply_filters('pmxe_post_taxonomy', pmxe_filter(implode('|', $hierarchy_groups), $fieldSnipped), get_the_ID()));
-												$xmlWriter->endElement();												
-																							
-											}
-											
-										endif;							
-
-									}
-									if ($exportOptions['cc_label'][$ID] == 'product_type' and get_post_type() == 'product_variation'){ 
-
+								if ( ! empty($exportOptions['cc_value'][$ID]) )
+								{										
+									if ($exportOptions['cc_label'][$ID] == 'product_type' and get_post_type() == 'product_variation')
+									{ 
 										$xmlWriter->writeElement('parent_sku', get_post_meta($record->post_parent, '_sku', true));
-										$xmlWriter->writeElement($element_name, 'variable');
-										
+										$xmlWriter->writeElement($element_name, 'variable');										
 									}
+									else
+									{
+										$txes_list = get_the_terms($record->ID, $exportOptions['cc_value'][$ID]);
+										if ( ! is_wp_error($txes_list)) {								
+																					
+											$txes_ids = array();										
+											$hierarchy_groups = array();
+																					
+											if ( ! empty($txes_list) ):
+												foreach ($txes_list as $t) {																						
+													$txes_ids[] = $t->term_id;
+												}
+
+												foreach ($txes_list as $t) {
+													if ( wp_all_export_check_children_assign($t->term_id, $exportOptions['cc_value'][$ID], $txes_ids) ){
+														$ancestors = get_ancestors( $t->term_id, $exportOptions['cc_value'][$ID] );
+														if (count($ancestors) > 0){
+															$hierarchy_group = array();
+															for ( $i = count($ancestors) - 1; $i >= 0; $i-- ) { 															
+																$term = get_term_by('id', $ancestors[$i], $exportOptions['cc_value'][$ID]);
+																if ($term){
+																	$hierarchy_group[] = $term->name;
+																}
+															}
+															$hierarchy_group[]  = $t->name;
+															$hierarchy_groups[] = implode(">", $hierarchy_group);
+														}
+														else{
+															$hierarchy_groups[] = $t->name;
+														}
+													}
+												}		
+
+												if ( ! empty($hierarchy_groups) ){
+
+													$xmlWriter->startElement($element_name);
+														$xmlWriter->writeCData(apply_filters('pmxe_post_taxonomy', pmxe_filter(implode('|', $hierarchy_groups), $fieldSnipped), get_the_ID()));
+													$xmlWriter->endElement();												
+																								
+												}
+												
+											endif;							
+
+										}
+									}									
 								}
 								break;								
 							

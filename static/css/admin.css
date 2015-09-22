@@ -169,7 +169,7 @@
 	float: right;
 	position: relative;
 	right: 30px;
-	top: -15px;
+	top: -16px;
 }
 .wpallexport-plugin .wpallexport-csv-delimiter input[type="text"]{
 	vertical-align:middle; 
@@ -216,7 +216,13 @@
 .wpallexport-plugin .pmxe_date_format_wrapper{
 	display: none;
 }
-
+.wpallexport-plugin span.auto-generate-template{
+	color: #888;
+	display: block;
+	font-size: 12px;
+	margin-right: 190px;
+	opacity: 0.7;
+}
 
 /*--------------------------------------------------------------------------
 *
@@ -2636,6 +2642,24 @@
 	text-align: center;
 	padding-top: 30px;
 }
+	.wpallexport-plugin #export_finished p{
+		color: #777;
+		font-size: 16px;
+	}
+	.wpallexport-plugin #export_finished .wp_all_export_download div.input{
+		display: inline-block;
+		vertical-align: top;
+	}
+	.wpallexport-plugin #export_finished .wp_all_export_download div.input .button-primary{
+		width: 193px;
+		background-image: none;
+	}
+	.wpallexport-plugin #export_finished .wp_all_export_download div.input span{
+		color: #777;
+		display: block;
+		font-size: 10px;
+	}
+	
 	.wpallexport-plugin #export_finished .wpallexport-log-details{
 		display: none;
 	}

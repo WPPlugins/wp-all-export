@@ -35,7 +35,16 @@
 		<div id="export_finished">
 			<!--h1><?php _e('Export Complete!', 'wp_all_export_plugin'); ?></h1-->
 			<h3><?php _e('WP All Export successfully exported your data!','wp_all_export_plugin'); ?></h3>		
-			<h3><a href="<?php echo add_query_arg(array('action' => 'download', '_wpnonce' => wp_create_nonce( '_wpnonce-download_feed' )), $this->baseUrl); ?>" id="download_log" style="text-decoration: underline;"><?php _e('Download Exported Data', 'wp_all_export_plugin'); ?></a></h3>
+			<p><?php _e('Download Data', 'wp_all_export_plugin'); ?></p>
+			<div class="input wp_all_export_download">
+				<div class="input">
+					<button class="button button-primary button-hero wpallexport-large-button download_data" rel="<?php echo add_query_arg(array('action' => 'download', '_wpnonce' => wp_create_nonce( '_wpnonce-download_feed' )), $this->baseUrl); ?>"><?php echo strtoupper($update_previous->options['export_to']); ?></button>
+				</div>
+				<div class="input" style="margin-left: 10px;">
+					<button class="button button-primary button-hero wpallexport-large-button download_data" rel="<?php echo add_query_arg(array('page' => 'pmxe-admin-manage', 'id' => $update_previous->id, 'action' => 'bundle', '_wpnonce' => wp_create_nonce( '_wpnonce-download_bundle' )), $this->baseUrl); ?>"><?php _e('Bundle', 'wp_all_export_plugin'); ?></button>
+					<span><?php _e('Settings & Data for WP All Import', 'wp_all_export_plugin'); ?></span>
+				</div>
+			</div>
 			<hr>			
 			<a href="<?php echo add_query_arg(array('page' => 'pmxe-admin-manage'), remove_query_arg(array('id','page'), $this->baseUrl)); ?>" id="manage_imports"><?php _e('Manage Exports', 'wp_all_export_plugin') ?></a>
 		</div>

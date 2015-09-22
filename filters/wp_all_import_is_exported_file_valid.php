@@ -1,6 +1,6 @@
 <?php
 
-function pmxe_wp_all_import_is_exported_file_valid($is_valid, $export_id, $elements_cloud){
+function pmxe_wp_all_import_is_exported_file_valid($is_valid, $export_id, $elements_cloud){		
 
 	$exportRecord = new PMXE_Export_Record();
 	$exportRecord->getById($export_id);
@@ -10,14 +10,7 @@ function pmxe_wp_all_import_is_exported_file_valid($is_valid, $export_id, $eleme
 		foreach ($exportOptions['ids'] as $ID => $value) {
 			if (is_numeric($ID)){ 
 				
-				if ($exportOptions['export_to'] == 'csv')
-				{
-					$element_name = ( ! empty($exportOptions['cc_name'][$ID]) ) ? preg_replace('/[^a-z0-9_]/i', '', $exportOptions['cc_name'][$ID]) : 'untitled_' . $ID;					
-				}
-				else
-				{
-					$element_name = ( ! empty($exportOptions['cc_name'][$ID]) ) ? str_replace(" ", "_", $exportOptions['cc_name'][$ID]) : 'untitled_' . $ID;					
-				}				
+				$element_name = ( ! empty($exportOptions['cc_name'][$ID]) ) ? preg_replace('/[^a-z0-9_]/i', '', $exportOptions['cc_name'][$ID]) : 'untitled_' . $ID;									
 
 				switch ($exportOptions['cc_type'][$ID]) {
 					case 'id':
@@ -59,7 +52,7 @@ function pmxe_wp_all_import_is_exported_file_valid($is_valid, $export_id, $eleme
 			}			
 		}
 	}
-
+	
 	return $is_valid;
 
 }

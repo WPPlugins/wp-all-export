@@ -199,12 +199,14 @@
 		$('.wpallexport-import-from').click(function(){			
 			
 			var showImportType = false;			
+
+			var postType = $('input[name=cpt]').val();
 			
 			switch ($(this).attr('rel')){				
 				case 'specific_type':
-					if ($('input[name=cpt]').val() != ''){
+					if (postType != ''){
 						
-						if ($('input[name=cpt]').val() == 'users'){
+						if (postType == 'users'){
 							$('.wpallexport-user-export-notice').show();
 							showImportType = false; 						
 							$('.wpallexport-choose-file').find('.wpallexport-upload-resource-step-two').slideDown();
@@ -214,16 +216,26 @@
 							$('.wpallexport-user-export-notice').hide();
 							showImportType = true; 						
 							$('.wpallexport-choose-file').find('.wpallexport-upload-resource-step-two').slideDown();
-						}						
+						}	
+						if (postType == 'product')
+						{
+							$('.auto-generate-template').show();	
+						}
+						else
+						{
+							$('.auto-generate-template').hide();
+						}					
 					}
 					else
 					{
+						$('.auto-generate-template').hide();
 						$('.wpallexport-user-export-notice').hide();
 						showImportType = false; 						
 						$('.wpallexport-choose-file').find('.wpallexport-upload-resource-step-two').slideUp();
 					}
 					break;
 				case 'advanced_type':	
+					$('.auto-generate-template').hide();
 					if ($('input[name=wp_query_selector]').val() == 'wp_user_query')
 					{
 						$('.wpallexport-user-export-notice').show();
@@ -286,11 +298,21 @@
 						$('.wpallexport-choose-file').find('.wpallexport-submit-buttons').show();	
 					}
 
+					if (postType == 'product')
+					{
+						$('.auto-generate-template').show();
+					}
+					else
+					{
+						$('.auto-generate-template').hide();
+					}
+
 					filtering(postType);					
 					
 		    	}
 		    	else
 		    	{
+		    		$('.auto-generate-template').hide();
 		    		$('.wpallexport-user-export-notice').hide();
 		    		$('.wpallexport-choose-file').find('input[name=cpt]').val('');	
 		    		$('#file_selector').find('.dd-selected').css({'color':'#cfceca'});
@@ -312,7 +334,20 @@
 		    	}
 		    } 
 		});										
+		
+		$('a.auto-generate-template').click(function(){
+			$('input[name^=auto_generate]').val('1');
+			
+			$('.hierarhy-output').each(function(){
+				var sortable = $('.wp_all_export_filtering_rules.ui-sortable');
+				if (sortable.length){
+					$(this).val(window.JSON.stringify(sortable.pmxe_nestedSortable('toArray', {startDepthCount: 0})));								
+				}				
+			});			
 
+			$(this).parents('form:first').submit();
+		});
+		
 		$('form.wpallexport-choose-file').find('input[type=submit]').click(function(e){
 			e.preventDefault();			
 			
@@ -929,9 +964,9 @@
 
 		};
 
-		$(this).find('.preview_a_row').click( function(){ 
+		$(this).find('.preview_a_row').click( function(){ 			
 			doPreview($(this), 1); 
-		});		
+		});	
 
 		$('.wpae-available-fields-group').click(function(){
 			var $mode = $(this).find('.wpae-expander').text();
@@ -1113,6 +1148,12 @@
 
     }   
     //[/End Step 3]	 
+
+    //[Step 4]
+    $('.download_data').click(function(){
+    	window.location.href = $(this).attr('rel');
+    });
+    //[/End Step 4]
 
     // additional functionality
 

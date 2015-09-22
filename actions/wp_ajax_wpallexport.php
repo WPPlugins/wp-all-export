@@ -164,8 +164,9 @@ function pmxe_wp_ajax_wpallexport(){
 
 			}
 
-			if ( wp_all_export_is_compatible() and ($exportOptions['is_generate_templates'] or $exportOptions['is_generate_import'])){
-			
+			// Generate templa for WP All Import
+			if ($exportOptions['is_generate_templates']){
+
 				$custom_type = (empty($exportOptions['cpt'])) ? 'post' : $exportOptions['cpt'][0];
 
 				$templateOptions = array(
@@ -239,134 +240,136 @@ function pmxe_wp_ajax_wpallexport(){
 				else
 				{						
 					wp_all_export_prepare_template_csv($exportOptions, $templateOptions);																		
+				}					
+
+				//$template = new PMXI_Template_Record();
+
+				$tpl_options = $templateOptions;
+
+				if ( 'csv' == $exportOptions['export_to'] ) 
+				{						
+					$tpl_options['delimiter'] = $exportOptions['delimiter'];
 				}
+				
+				$tpl_options['update_all_data'] = 'yes';
+				$tpl_options['is_update_status'] = 1;
+				$tpl_options['is_update_title']  = 1;
+				$tpl_options['is_update_author'] = 1;
+				$tpl_options['is_update_slug'] = 1;
+				$tpl_options['is_update_content'] = 1;
+				$tpl_options['is_update_excerpt'] = 1;
+				$tpl_options['is_update_dates'] = 1;
+				$tpl_options['is_update_menu_order'] = 1;
+				$tpl_options['is_update_parent'] = 1;
+				$tpl_options['is_update_attachments'] = 1;
+				$tpl_options['is_update_acf'] = 1;
+				$tpl_options['update_acf_logic'] = 'full_update';
+				$tpl_options['acf_list'] = '';
+				$tpl_options['is_update_product_type'] = 1;
+				$tpl_options['is_update_attributes'] = 1;
+				$tpl_options['update_attributes_logic'] = 'full_update';
+				$tpl_options['attributes_list'] = '';
+				$tpl_options['is_update_images'] = 1;
+				$tpl_options['is_update_custom_fields'] = 1;
+				$tpl_options['update_custom_fields_logic'] = 'full_update';
+				$tpl_options['custom_fields_list'] = '';
+				$tpl_options['is_update_categories'] = 1;
+				$tpl_options['update_categories_logic'] = 'full_update';
+				$tpl_options['taxonomies_list'] = '';					
 
-				$options = $templateOptions + PMXI_Plugin::get_default_import_options();
+				$tpl_data = array(						
+					'name' => $exportOptions['template_name'],
+					'is_keep_linebreaks' => 0,
+					'is_leave_html' => 0,
+					'fix_characters' => 0,
+					'options' => $tpl_options,							
+				);
 
-				if ($exportOptions['is_generate_templates']){
+				$exportOptions['tpl_data'] = $tpl_data;
 
-					$template = new PMXI_Template_Record();
+				$export->set(array(
+					'options' => $exportOptions
+				))->save();		
 
-					$tpl_options = $options;
+				// if ( ! empty($exportOptions['template_name'])) { // save template in database
+				// 	$template->getByName($exportOptions['template_name'])->set($tpl_data)->save();						
+				// }
+
+			}
+
+			// associate exported posts with new import
+			if ( wp_all_export_is_compatible() and $exportOptions['is_generate_import']){
+
+				$options = $templateOptions + PMXI_Plugin::get_default_import_options();											
+										
+				$import = new PMXI_Import_Record();
+
+				$import->getById($exportOptions['import_id']);	
+
+				if ( ! $import->isEmpty() and $import->parent_import_id == 99999 ){
+
+					$xmlPath = PMXE_Plugin::$session->file;
+
+					$root_element = '';
+
+					$historyPath = PMXE_Plugin::$session->file;
 
 					if ( 'csv' == $exportOptions['export_to'] ) 
-					{						
-						$tpl_options['delimiter'] = $exportOptions['delimiter'];
-					}
-					
-					$tpl_options['update_all_data'] = 'yes';
-					$tpl_options['is_update_status'] = 1;
-					$tpl_options['is_update_title']  = 1;
-					$tpl_options['is_update_author'] = 1;
-					$tpl_options['is_update_slug'] = 1;
-					$tpl_options['is_update_content'] = 1;
-					$tpl_options['is_update_excerpt'] = 1;
-					$tpl_options['is_update_dates'] = 1;
-					$tpl_options['is_update_menu_order'] = 1;
-					$tpl_options['is_update_parent'] = 1;
-					$tpl_options['is_update_attachments'] = 1;
-					$tpl_options['is_update_acf'] = 1;
-					$tpl_options['update_acf_logic'] = 'full_update';
-					$tpl_options['acf_list'] = '';
-					$tpl_options['is_update_product_type'] = 1;
-					$tpl_options['is_update_attributes'] = 1;
-					$tpl_options['update_attributes_logic'] = 'full_update';
-					$tpl_options['attributes_list'] = '';
-					$tpl_options['is_update_images'] = 1;
-					$tpl_options['is_update_custom_fields'] = 1;
-					$tpl_options['update_custom_fields_logic'] = 'full_update';
-					$tpl_options['custom_fields_list'] = '';
-					$tpl_options['is_update_categories'] = 1;
-					$tpl_options['update_categories_logic'] = 'full_update';
-					$tpl_options['taxonomies_list'] = '';					
+					{
+						$options['delimiter'] = $exportOptions['delimiter'];
 
-					$tpl_data = array(						
-						'name' => $exportOptions['template_name'],
-						'is_keep_linebreaks' => 0,
-						'is_leave_html' => 0,
-						'fix_characters' => 0,
-						'options' => $tpl_options,							
-					);
+						include_once( PMXI_Plugin::ROOT_DIR . '/libraries/XmlImportCsvParse.php' );	
 
-					if ( ! empty($exportOptions['template_name'])) { // save template in database
-						$template->getByName($exportOptions['template_name'])->set($tpl_data)->save();						
-					}
+						$path_info = pathinfo($xmlPath);
 
-				}
+						$path_parts = explode(DIRECTORY_SEPARATOR, $path_info['dirname']);
 
-				// associate exported posts with new import
-				if ($exportOptions['is_generate_import']){
-										
-					$import = new PMXI_Import_Record();
+						$security_folder = array_pop($path_parts);
 
-					$import->getById($exportOptions['import_id']);	
+						$target = $is_secure_import ? $wp_uploads['basedir'] . DIRECTORY_SEPARATOR . PMXE_Plugin::UPLOADS_DIRECTORY . DIRECTORY_SEPARATOR . $security_folder : $wp_uploads['path'];						
 
-					if ( ! $import->isEmpty() and $import->parent_import_id == 99999 ){
-
-						$xmlPath = PMXE_Plugin::$session->file;
-
-						$root_element = '';
-
-						$historyPath = PMXE_Plugin::$session->file;
-
-						if ( 'csv' == $exportOptions['export_to'] ) 
-						{
-							$options['delimiter'] = $exportOptions['delimiter'];
-
-							include_once( PMXI_Plugin::ROOT_DIR . '/libraries/XmlImportCsvParse.php' );	
-
-							$path_info = pathinfo($xmlPath);
-
-							$path_parts = explode(DIRECTORY_SEPARATOR, $path_info['dirname']);
-
-							$security_folder = array_pop($path_parts);
-
-							$target = $is_secure_import ? $wp_uploads['basedir'] . DIRECTORY_SEPARATOR . PMXE_Plugin::UPLOADS_DIRECTORY . DIRECTORY_SEPARATOR . $security_folder : $wp_uploads['path'];						
-
-							$csv = new PMXI_CsvParser( array( 'filename' => $xmlPath, 'targetDir' => $target ) );						
-							
-							$historyPath = $csv->xml_path;
-
-							$root_element = 'node';
-
-						}
-						else
-						{
-							$root_element = 'post';
-						}
-
-						$import->set(array(
-							//'parent_import_id' => 99999,
-							'xpath' => '/' . $root_element,
-							'type' => 'upload',											
-							'options' => $options,
-							'root_element' => $root_element,
-							'path' => $xmlPath,
-							'name' => basename($xmlPath),
-							'imported' => 0,
-							'created' => 0,
-							'updated' => 0,
-							'skipped' => 0,
-							'deleted' => 0,
-							'iteration' => 1,		
-							'count' => PMXE_Plugin::$session->count						
-						))->save();				
-
-						$history_file = new PMXI_File_Record();
-						$history_file->set(array(
-							'name' => $import->name,
-							'import_id' => $import->id,
-							'path' => $historyPath,
-							'registered_on' => date('Y-m-d H:i:s')
-						))->save();		
-
-						$exportOptions['import_id']	= $import->id;					
+						$csv = new PMXI_CsvParser( array( 'filename' => $xmlPath, 'targetDir' => $target ) );						
 						
-						$export->set(array(
-							'options' => $exportOptions
-						))->save();		
-					}							
-				}			
+						$historyPath = $csv->xml_path;
+
+						$root_element = 'node';
+
+					}
+					else
+					{
+						$root_element = 'post';
+					}
+
+					$import->set(array(						
+						'xpath' => '/' . $root_element,
+						'type' => 'upload',											
+						'options' => $options,
+						'root_element' => $root_element,
+						'path' => $xmlPath,
+						'name' => basename($xmlPath),
+						'imported' => 0,
+						'created' => 0,
+						'updated' => 0,
+						'skipped' => 0,
+						'deleted' => 0,
+						'iteration' => 1,		
+						'count' => PMXE_Plugin::$session->count						
+					))->save();				
+
+					$history_file = new PMXI_File_Record();
+					$history_file->set(array(
+						'name' => $import->name,
+						'import_id' => $import->id,
+						'path' => $historyPath,
+						'registered_on' => date('Y-m-d H:i:s')
+					))->save();		
+
+					$exportOptions['import_id']	= $import->id;					
+					
+					$export->set(array(
+						'options' => $exportOptions
+					))->save();		
+				}													
 			}
 		}
 
