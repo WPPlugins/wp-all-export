@@ -242,5 +242,20 @@ if ( ! class_exists('XmlExportACF') ){
 	    public function get( $key, $default = null ) {        
 	        return isset( $this->{$key} ) ? $this->{$key} : $default;
 	    }
+
+	    public static function acf_get_row() {
+	
+			// check and return row
+			if( !empty($GLOBALS['acf_field']) ) {
+				
+				return end( $GLOBALS['acf_field'] );
+				
+			}
+			
+			
+			// return
+			return false;
+			
+		}
 	}
 }

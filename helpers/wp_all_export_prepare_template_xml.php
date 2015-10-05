@@ -12,11 +12,12 @@ function wp_all_export_prepare_template_xml($exportOptions, &$templateOptions)
 		$acf_list  = array();
 		foreach ($exportOptions['ids'] as $ID => $value) {
 			if (empty($exportOptions['cc_type'][$ID])) continue;
-			$element_name = (!empty($exportOptions['cc_name'][$ID])) ? str_replace("-", "_", preg_replace('/[^a-z0-9_]/i', '', $exportOptions['cc_name'][$ID])) : 'untitled_' . $ID;
+			$element_name = (!empty($exportOptions['cc_name'][$ID])) ? preg_replace('/[^a-z0-9_-]/i', '', $exportOptions['cc_name'][$ID]) : 'untitled_' . $ID;
 			switch ($exportOptions['cc_type'][$ID]) {
 				case 'id':
 					$templateOptions['unique_key'] = '{'. $element_name .'[1]}';										
 					$templateOptions['tmp_unique_key'] = '{'. $element_name .'[1]}';	
+					$templateOptions['single_product_id'] = '{'. $element_name .'[1]}';
 					break;
 				case 'title':	
 				case 'content':
@@ -108,8 +109,7 @@ function wp_all_export_prepare_template_xml($exportOptions, &$templateOptions)
 								$templateOptions['single_product_height'] = '{'. $element_name .'[1]}';
 								break;
 							case '_sku':
-								$templateOptions['single_product_sku'] = '{'. $element_name .'[1]}';
-								$templateOptions['single_product_id'] = '{'. $element_name .'[1]}';
+								$templateOptions['single_product_sku'] = '{'. $element_name .'[1]}';								
 								$templateOptions['single_product_parent_id'] = '{parent_sku[1]}';
 								break;
 							case '_sale_price_dates_from':
@@ -180,7 +180,49 @@ function wp_all_export_prepare_template_xml($exportOptions, &$templateOptions)
 										$templateOptions['is_visible'][] = "1";
 										$templateOptions['is_taxonomy'][] = "1";
 										$templateOptions['create_taxonomy_in_not_exists'][] = "1";	
+
+										$templateOptions['is_advanced'][] = "1";
+										$templateOptions['advanced_is_create_terms'][] = "yes";
+										$templateOptions['advanced_in_variations'][] = "xpath";
+										$templateOptions['advanced_is_visible'][] = "xpath";
+										$templateOptions['advanced_is_taxonomy'][] = "xpath";
+										$templateOptions['advanced_in_variations_xpath'][] = '{AttributeInVariations' . $obj->name .'[1]}';
+										$templateOptions['advanced_is_visible_xpath'][] = '{AttributeIsVisible' . $obj->name .'[1]}';
+										$templateOptions['advanced_is_taxonomy_xpath'][] = '{AttributeIsTaxonomy' . $obj->name .'[1]}';
+
 										$attr_list[] = $obj->name;
+									}
+								}
+
+								global $wpdb;
+
+								$table_prefix = $wpdb->prefix;
+
+								$attributes = $wpdb->get_results($wpdb->prepare("SELECT DISTINCT meta_key FROM {$table_prefix}postmeta 
+										WHERE {$table_prefix}postmeta.meta_key LIKE %s AND {$table_prefix}postmeta.meta_key NOT LIKE %s", 'attribute_%', 'attribute_pa_%'));	
+
+								if ( ! empty($attributes))
+								{
+									foreach ($attributes as $attribute) 
+									{
+										$attribute_name = ucfirst(str_replace('attribute_', '', $attribute->meta_key));
+										$templateOptions['attribute_name'][]  = '{AttributeName' . $attribute_name .'[1]}';
+										$templateOptions['attribute_value'][] = '{AttributeValue' . $attribute_name .'[1]}';
+										$templateOptions['in_variations'][] = "1";
+										$templateOptions['is_visible'][] = "1";
+										$templateOptions['is_taxonomy'][] = "1";
+										$templateOptions['create_taxonomy_in_not_exists'][] = "1";	
+
+										$templateOptions['is_advanced'][] = "1";
+										$templateOptions['advanced_is_create_terms'][] = "yes";
+										$templateOptions['advanced_in_variations'][] = "xpath";
+										$templateOptions['advanced_is_visible'][] = "xpath";
+										$templateOptions['advanced_is_taxonomy'][] = "xpath";
+										$templateOptions['advanced_in_variations_xpath'][] = '{AttributeInVariations' . $attribute_name .'[1]}';
+										$templateOptions['advanced_is_visible_xpath'][] = '{AttributeIsVisible' . $attribute_name .'[1]}';
+										$templateOptions['advanced_is_taxonomy_xpath'][] = '{AttributeIsTaxonomy' . $attribute_name .'[1]}';
+
+										$attr_list[] = str_replace('attribute_', '', $attribute->meta_key);
 									}
 								}
 
@@ -309,10 +351,13 @@ function wp_all_export_prepare_template_xml($exportOptions, &$templateOptions)
 
 								} else{
 									
-									foreach ($field['sub_fields'] as $n => $sub_field){ 
+									if ( ! empty($field['sub_fields']))
+									{										
+										foreach ($field['sub_fields'] as $n => $sub_field){ 
 
-										$templateOptions['fields'][$field_options['key']]['rows']['1'][$sub_field['key']] = '{acf_' . $sub_field['name'] . '[1]}';
+											$templateOptions['fields'][$field_options['key']]['rows']['1'][$sub_field['key']] = '{acf_' . $sub_field['name'] . '[1]}';
 
+										}
 									}
 								} 
 
@@ -339,10 +384,10 @@ function wp_all_export_prepare_template_xml($exportOptions, &$templateOptions)
 					if ( ! empty($exportOptions['cc_value'][$ID]) and ! in_array($exportOptions['cc_value'][$ID], $attr_list) ) {
 						$templateOptions['attribute_name'][] = str_replace('pa_', '', $exportOptions['cc_value'][$ID]);
 						$templateOptions['attribute_value'][] = '{attribute_'. $element_name .'[1]}';
-						$templateOptions['in_variations'][] = 1;
-						$templateOptions['is_visible'][] = 1;
-						$templateOptions['is_taxonomy'][] = 1;
-						$templateOptions['create_taxonomy_in_not_exists'][] = 1;	
+						$templateOptions['in_variations'][] = "1";
+						$templateOptions['is_visible'][] = "1";
+						$templateOptions['is_taxonomy'][] = "1";
+						$templateOptions['create_taxonomy_in_not_exists'][] = "1";	
 						$attr_list[] = $exportOptions['cc_value'][$ID];
 					}								
 					

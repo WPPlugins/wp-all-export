@@ -114,25 +114,42 @@ abstract class PMXE_Controller {
 		    die( __('Security check', 'wp_all_export_plugin') ); 
 		} else {
 
-			$attch_url = PMXE_Plugin::$session->file;
+			$is_secure_import = PMXE_Plugin::getInstance()->getOption('secure');
 
-			$export_type = PMXE_Plugin::$session->export_to;
+			$id = $this->input->get('id');
 
-			// clear import session
-			PMXE_Plugin::$session->clean_session();	 // clear session data (prevent from reimporting the same data on page refresh)
+			$export = new PMXE_Export_Record();
 
-			switch ($export_type) {
-				case 'xml':
-					PMXE_download::xml($attch_url);		
-					break;
-				case 'csv':
-					PMXE_download::csv($attch_url);		
-					break;
-				
-				default:
-					# code...
-					break;
-			}		
+			$filepath = '';
+			
+			if ( ! $export->getById($id)->isEmpty())
+			{
+				if ( ! $is_secure_import)
+				{
+					$filepath = get_attached_file($export->attch_id);					
+				}
+				else
+				{
+					$filepath = wp_all_export_get_absolute_path($export->options['filepath']);
+				}				
+
+				if ( @file_exists($filepath) )
+				{
+					switch ($export['options']['export_to']) 
+					{
+						case 'xml':
+							PMXE_download::xml($filepath);		
+							break;
+						case 'csv':
+							PMXE_download::csv($filepath);		
+							break;
+						
+						default:
+							
+							break;
+					}
+				}					
+			}			
 		}
 
 	}

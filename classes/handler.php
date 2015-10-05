@@ -93,18 +93,22 @@ class PMXE_Handler extends PMXE_Session {
      */
     public function save_data() {
     	// Dirty if something changed - prevents saving nothing new
-
-    	if ( $this->_dirty and $this->has_session() ) {
+    	if ( $this->_dirty && $this->has_session() ) {
 
 			$session_option        = '_wpallexport_session_' . $this->_import_id . '_';
 			$session_expiry_option = '_wpallexport_session_expires_' . $this->_import_id . '_';
-			
-			update_option( $session_option, $this->_data );
 
-	    	if ( false === get_option( $session_option ) ) {	    		
+			wp_cache_delete( 'notoptions', 'options' );
+			wp_cache_delete( $session_option, 'options' );
+			wp_cache_delete( $session_expiry_option, 'options' );
+
+	    	if ( false === get_option( $session_option ) ) {
+	    		add_option( $session_option, $this->_data, '', 'no' );
 		    	add_option( $session_expiry_option, $this->_session_expiration, '', 'no' );
-	    	} 	    	
-	    }	    
+	    	} else {
+		    	update_option( $session_option, $this->_data );
+	    	}	    	
+	    }    
     }
 
     public function convertData( $import_id ){
@@ -126,8 +130,35 @@ class PMXE_Handler extends PMXE_Session {
 
     public function clean_session( $import_id = 'new' ){    
 
-		delete_option('_wpallexport_session_' . $import_id . '_');
-		delete_option('_wpallexport_session_expires_' . $import_id . '_');		
+		global $wpdb;
+		
+		$now                = time();
+		$expired_sessions   = array();
+		$wpallimport_session_expires = $wpdb->get_results( $wpdb->prepare("SELECT option_name, option_value FROM $wpdb->options WHERE option_name LIKE %s", "_wpallexport_session_expires_" . $import_id . "_%") );			
+		
+		$expired_sessions[] = "_wpallexport_session_{$import_id}_"; // Session key
+
+		foreach ( $wpallimport_session_expires as $wpallimport_session_expire ) {
+			//if ( $now > intval( $wpallimport_session_expire->option_value ) ) {
+				//$session_id         = substr( $wpallimport_session_expire->option_name, 29 );
+				$expired_sessions[] = $wpallimport_session_expire->option_name;  // Expires key
+				//$expired_sessions[] = "_wpallimport_session_$session_id"; // Session key
+			//}
+		}
+
+		if ( ! empty( $expired_sessions ) ) {
+			wp_cache_delete( 'notoptions', 'options' );
+			foreach ($expired_sessions as $expired) {				
+				wp_cache_delete( $expired, 'options' );		
+				delete_option($expired);
+			}
+			$expired_sessions_chunked = array_chunk( $expired_sessions, 100 );
+			
+			foreach ( $expired_sessions_chunked as $chunk ) {								
+				$option_names = implode( "','", $chunk );
+				$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name IN ('$option_names')" );
+			}			
+		}	
 
     }
 

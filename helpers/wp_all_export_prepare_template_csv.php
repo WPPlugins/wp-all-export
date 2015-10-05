@@ -17,7 +17,8 @@ function wp_all_export_prepare_template_csv($exportOptions, &$templateOptions)
 			switch ($exportOptions['cc_type'][$ID]) {
 				case 'id':
 					$templateOptions['unique_key'] = '{'. $element_name .'[1]}';		
-					$templateOptions['tmp_unique_key'] = '{'. $element_name .'[1]}';		
+					$templateOptions['tmp_unique_key'] = '{'. $element_name .'[1]}';	
+					$templateOptions['single_product_id'] = '{'. $element_name .'[1]}';	
 					break;
 				case 'title':	
 				case 'content':
@@ -110,8 +111,7 @@ function wp_all_export_prepare_template_csv($exportOptions, &$templateOptions)
 								$templateOptions['single_product_height'] = '{'. $element_name .'[1]}';
 								break;
 							case '_sku':
-								$templateOptions['single_product_sku'] = '{'. $element_name .'[1]}';
-								$templateOptions['single_product_id'] = '{'. $element_name .'[1]}';
+								$templateOptions['single_product_sku'] = '{'. $element_name .'[1]}';								
 								$templateOptions['single_product_parent_id'] = '{parent_sku[1]}';
 								break;
 							case '_sale_price_dates_from':
@@ -170,19 +170,62 @@ function wp_all_export_prepare_template_csv($exportOptions, &$templateOptions)
 								break;
 							case 'attributes':								
 									
-								global $wp_taxonomies;	
+								global $wp_taxonomies;									
 
 								foreach ($wp_taxonomies as $key => $obj) {	if (in_array($obj->name, array('nav_menu'))) continue;
 									
 									if (strpos($obj->name, "pa_") === 0 and strlen($obj->name) > 3)
 									{
-										$templateOptions['attribute_name'][]  = '{attributename' . $obj->name .'[1]}';
-										$templateOptions['attribute_value'][] = '{attributevalue' . $obj->name .'[1]}';
+										$attribute_name = preg_replace('/[^a-z0-9_]/i', '', $obj->name);
+										$templateOptions['attribute_name'][]  = '{attributename' . $attribute_name .'[1]}';
+										$templateOptions['attribute_value'][] = '{attributevalue' . $attribute_name .'[1]}';
 										$templateOptions['in_variations'][] = "1";
 										$templateOptions['is_visible'][] = "1";
 										$templateOptions['is_taxonomy'][] = "1";
 										$templateOptions['create_taxonomy_in_not_exists'][] = "1";	
+										
+										$templateOptions['is_advanced'][] = "1";
+										$templateOptions['advanced_is_create_terms'][] = "yes";
+										$templateOptions['advanced_in_variations'][] = "xpath";
+										$templateOptions['advanced_is_visible'][] = "xpath";
+										$templateOptions['advanced_is_taxonomy'][] = "xpath";
+										$templateOptions['advanced_in_variations_xpath'][] = '{attributeinvariations' . $attribute_name .'[1]}';
+										$templateOptions['advanced_is_visible_xpath'][] = '{attributeisvisible' . $attribute_name .'[1]}';
+										$templateOptions['advanced_is_taxonomy_xpath'][] = '{attributeistaxonomy' . $attribute_name .'[1]}';
+
 										$attr_list[] = $obj->name;
+									}
+								}
+
+								global $wpdb;
+
+								$table_prefix = $wpdb->prefix;
+
+								$attributes = $wpdb->get_results($wpdb->prepare("SELECT DISTINCT meta_key FROM {$table_prefix}postmeta 
+										WHERE {$table_prefix}postmeta.meta_key LIKE %s AND {$table_prefix}postmeta.meta_key NOT LIKE %s", 'attribute_%', 'attribute_pa_%'));	
+
+								if ( ! empty($attributes))
+								{
+									foreach ($attributes as $attribute) 
+									{
+										$attribute_name = preg_replace('/[^a-z0-9_]/i', '', str_replace('attribute_', '', $attribute->meta_key));
+										$templateOptions['attribute_name'][]  = '{attributename' . $attribute_name .'[1]}';
+										$templateOptions['attribute_value'][] = '{attributevalue' . $attribute_name .'[1]}';
+										$templateOptions['in_variations'][] = "1";
+										$templateOptions['is_visible'][] = "1";
+										$templateOptions['is_taxonomy'][] = "1";										
+										$templateOptions['create_taxonomy_in_not_exists'][] = "1";	
+
+										$templateOptions['is_advanced'][] = "1";
+										$templateOptions['advanced_is_create_terms'][] = "yes";
+										$templateOptions['advanced_in_variations'][] = "xpath";
+										$templateOptions['advanced_is_visible'][] = "xpath";
+										$templateOptions['advanced_is_taxonomy'][] = "xpath";
+										$templateOptions['advanced_in_variations_xpath'][] = '{attributeinvariations' . $attribute_name .'[1]}';
+										$templateOptions['advanced_is_visible_xpath'][] = '{attributeisvisible' . $attribute_name .'[1]}';
+										$templateOptions['advanced_is_taxonomy_xpath'][] = '{attributeistaxonomy' . $attribute_name .'[1]}';
+
+										$attr_list[] = str_replace('attribute_', '', $attribute->meta_key);
 									}
 								}
 
@@ -342,10 +385,13 @@ function wp_all_export_prepare_template_csv($exportOptions, &$templateOptions)
 
 								} else{
 									
-									foreach ($field['sub_fields'] as $n => $sub_field){ 
+									if ( ! empty($field['sub_fields']))
+									{
+										foreach ($field['sub_fields'] as $n => $sub_field){ 
 
-										$templateOptions['fields'][$field_options['key']]['rows']['1'][$sub_field['key']] = '{' . $field_tpl_key . '_' . strtolower($sub_field['name']) . '[1]}';
+											$templateOptions['fields'][$field_options['key']]['rows']['1'][$sub_field['key']] = '{' . $field_tpl_key . '_' . strtolower($sub_field['name']) . '[1]}';
 
+										}
 									}
 								} 
 
@@ -373,10 +419,10 @@ function wp_all_export_prepare_template_csv($exportOptions, &$templateOptions)
 					
 						$templateOptions['attribute_name'][] = str_replace('pa_', '', $exportOptions['cc_value'][$ID]);
 						$templateOptions['attribute_value'][] = '{attribute_'. $element_name .'[1]}';
-						$templateOptions['in_variations'][] = 1;
-						$templateOptions['is_visible'][] = 1;
-						$templateOptions['is_taxonomy'][] = 1;
-						$templateOptions['create_taxonomy_in_not_exists'][] = 1;	
+						$templateOptions['in_variations'][] = "1";
+						$templateOptions['is_visible'][] = "1";
+						$templateOptions['is_taxonomy'][] = "1";
+						$templateOptions['create_taxonomy_in_not_exists'][] = "1";	
 						$attr_list[] = $exportOptions['cc_value'][$ID];
 								
 					}								

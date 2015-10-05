@@ -12,13 +12,24 @@ function pmxe_wp_ajax_wpallexport(){
 		exit( __('Security check', 'wp_all_export_plugin') );
 	}
 	
+	$input  = new PMXE_Input();	
+	$export_id = $input->get('id', 0);
+	if (empty($export_id))
+	{
+		$export_id = ( ! empty(PMXE_Plugin::$session->update_previous)) ? PMXE_Plugin::$session->update_previous : 0;		
+	} 
+
 	$wp_uploads = wp_upload_dir();	
 
 	$export = new PMXE_Export_Record();
 
-	$export->getById(PMXE_Plugin::$session->update_previous);	
+	$export->getById($export_id);	
 	
-	$exportOptions = (PMXE_Plugin::$session->has_session() ? PMXE_Plugin::$session->get_clear_session_data() : array()) + PMXE_Plugin::get_default_import_options();		
+	if ( $export->isEmpty() ){
+		exit( __('Export is not defined.', 'wp_all_export_plugin') );
+	}
+
+	$exportOptions = $export->options + PMXE_Plugin::get_default_import_options();		
 
 	wp_reset_postdata();	
 
@@ -215,6 +226,8 @@ function pmxe_wp_ajax_wpallexport(){
 				{
 					$templateOptions['_virtual'] = 1;
 					$templateOptions['_downloadable'] = 1;
+					$templateOptions['put_variation_image_to_gallery'] = 1;
+					$templateOptions['disable_auto_sku_generation'] = 1;
 				}			
 
 				if ( XmlExportEngine::$is_user_export )

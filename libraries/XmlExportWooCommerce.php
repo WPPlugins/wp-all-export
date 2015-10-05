@@ -360,6 +360,8 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 				{
 					case 'attributes':
 
+						$_product_attributes = (empty($record->post_parent)) ? get_post_meta($record->ID, '_product_attributes', true) : get_post_meta($record->post_parent, '_product_attributes', true);
+
 						if ( empty(self::$_existing_attributes) )
 						{
 							global $wp_taxonomies;	
@@ -379,6 +381,10 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 								$taxonomy = get_taxonomy($taxonomy_slug);
 								
 								$data['Attribute Name (' . $taxonomy_slug . ')'] = $taxonomy->labels->name;
+
+								$data['Attribute In Variations (' . $taxonomy_slug . ')'] = (!empty($_product_attributes[$taxonomy_slug]['is_variation'])) ? "yes" : "no";
+								$data['Attribute Is Visible (' . $taxonomy_slug . ')']    = (!empty($_product_attributes[$taxonomy_slug]['is_visible'])) ? "yes" : "no";
+								$data['Attribute Is Taxonomy (' . $taxonomy_slug . ')']   = (!empty($_product_attributes[$taxonomy_slug]['is_taxonomy'])) ? "yes" : "no";
 
 								$element_name = 'Attribute Value (' . $taxonomy_slug . ')';
 
@@ -411,10 +417,15 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 						{
 							foreach (self::$products_data['attributes'] as $attribute) 
 							{
-								$attribute_name = ucfirst(str_replace('attribute_', '', $attribute->meta_key));
+								$attribute_standart_name = str_replace('attribute_', '', $attribute->meta_key);
+								$attribute_name = ucfirst($attribute_standart_name);
 
 								$data['Attribute Name (' . $attribute_name . ')']  = $attribute_name;
 								$data['Attribute Value (' . $attribute_name . ')'] = get_post_meta($record->ID, $attribute->meta_key, true);
+
+								$data['Attribute In Variations (' . $attribute_name . ')'] = (!empty($_product_attributes[$attribute_standart_name]['is_variation'])) ? "yes" : "no";
+								$data['Attribute Is Visible (' . $attribute_name . ')']    = (!empty($_product_attributes[$attribute_standart_name]['is_visible'])) ? "yes" : "no";
+								$data['Attribute Is Taxonomy (' . $attribute_name . ')']   = (!empty($_product_attributes[$attribute_standart_name]['is_taxonomy'])) ? "yes" : "no";
 							}
 						}
 
@@ -443,9 +454,9 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 												$file_names[] = $file['name'];
 											}
 
-											$data[$element_name . '_paths'] = implode($implode_delimiter, $file_paths);																			
+											$data[$element_name . ' Paths'] = implode($implode_delimiter, $file_paths);																			
 
-											$data[$element_name . '_names'] = implode($implode_delimiter, $file_names);																			
+											$data[$element_name . ' Names'] = implode($implode_delimiter, $file_names);																			
 											
 										}
 
@@ -517,6 +528,9 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 							
 							$headers[] = 'Attribute Name (' . $taxonomy_slug . ')';
 							$headers[] = 'Attribute Value (' . $taxonomy_slug . ')';
+							$headers[] = 'Attribute In Variations (' . $taxonomy_slug . ')';
+							$headers[] = 'Attribute Is Visible (' . $taxonomy_slug . ')';
+							$headers[] = 'Attribute Is Taxonomy (' . $taxonomy_slug . ')';
 						}
 					}
 
@@ -529,8 +543,18 @@ if ( ! class_exists('XmlExportWooCommerce') ){
 
 							$headers[] = 'Attribute Name (' . $attribute_name . ')';
 							$headers[] = 'Attribute Value (' . $attribute_name . ')';							
+							$headers[] = 'Attribute In Variations (' . $attribute_name . ')';
+							$headers[] = 'Attribute Is Visible (' . $attribute_name . ')';
+							$headers[] = 'Attribute Is Taxonomy (' . $attribute_name . ')';
 						}
 					}
+
+					break;
+
+				case '_downloadable_files':
+
+					$headers[] = $options['cc_name'][$element_key] . ' Paths';
+					$headers[] = $options['cc_name'][$element_key] . ' Names';
 
 					break;
 

@@ -127,7 +127,7 @@
 	.wpallexport-plugin .wp-all-export-edit-column{		
 		
 		position: fixed;
-		top: 15%;
+		top: 8%;
 		width: 715px;
 		z-index: 999999;
 		border: 1px solid #ccc;
@@ -734,6 +734,10 @@
 	left: -20px;
 	position: absolute;
 	top: 15px;
+}
+.wpallexport-plugin .CodeMirror {
+	border: 1px solid #c7c7c7;
+	margin-top: 10px;
 }
 /*--------------------------------------------------------------------------
 *

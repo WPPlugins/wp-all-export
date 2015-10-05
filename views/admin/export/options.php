@@ -191,7 +191,13 @@
 									<div class="wpallexport-collapsed-content-inner">				
 										<table class="form-table" style="max-width:none;">
 											<tr>
-												<td colspan="3">												
+												<td colspan="3">
+													<div class="input" style="margin:5px 0px;">
+														<input type="hidden" name="include_bom" value="0" />
+														<input type="checkbox" id="include_bom" name="include_bom" value="1" <?php echo $post['include_bom'] ? 'checked="checked"': '' ?> />
+														<label for="include_bom"><?php _e('Include BOM in export file', 'wp_all_export_plugin') ?></label>															
+														<a href="#help" class="wpallexport-help" style="position: relative; top: -2px;" title="<?php _e('The BOM will help some programs like Microsoft Excel read your export file if it includes non-English characters.', 'wp_all_export_plugin'); ?>">?</a>							
+													</div>												
 													<div class="input" style="margin:5px 0px;">
 														<label for="records_per_request"><?php _e('In each iteration, process', 'wp_all_export_plugin');?> <input type="text" name="records_per_iteration" style="vertical-align:middle; font-size:11px; background:#fff !important; width: 40px; text-align:center;" value="<?php echo esc_attr($post['records_per_iteration']) ?>" /> <?php _e('records', 'wp_all_export_plugin'); ?></label>
 														<a href="#help" class="wpallexport-help" style="position: relative; top: -2px;" title="<?php _e('WP All Export must be able to process this many records in less than your server\'s timeout settings. If your export fails before completion, to troubleshoot you should lower this number.', 'wp_all_export_plugin'); ?>">?</a>							

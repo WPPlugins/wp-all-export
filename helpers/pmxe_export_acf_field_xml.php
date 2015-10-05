@@ -252,7 +252,7 @@ function pmxe_export_acf_field_xml($field_value, $exportOptions, $ID, $recordID,
 				    	
 				    	the_row(); 					
 
-				    	$row = acf_get_row();		
+				    	$row = XmlExportACF::acf_get_row();		
 
 				    	//$xmlWriter->startElementNs('key_' . $row['i'], 'row', null);					    		
 
@@ -289,7 +289,7 @@ function pmxe_export_acf_field_xml($field_value, $exportOptions, $ID, $recordID,
 				 	// loop through the rows of data
 				    while ( have_rows($field_name) ) : the_row();				
 
-						$row = acf_get_row();						
+						$row = XmlExportACF::acf_get_row();						
 
 						foreach ($row['field']['layouts'] as $layout) {	
 

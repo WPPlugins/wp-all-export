@@ -46,7 +46,7 @@ function pmxe_export_xml($exportQuery, $exportOptions, $preview = false, $is_cro
 
 						if (empty($exportOptions['cc_name'][$ID]) or empty($exportOptions['cc_type'][$ID])) continue;
 						
-						$element_name = ( ! empty($exportOptions['cc_name'][$ID]) ) ? preg_replace('/[^a-z0-9_]/i', '', $exportOptions['cc_name'][$ID]) : 'untitled_' . $ID;				
+						$element_name = ( ! empty($exportOptions['cc_name'][$ID]) ) ? preg_replace('/[^a-z0-9_-]/i', '', $exportOptions['cc_name'][$ID]) : 'untitled_' . $ID;				
 						$fieldSnipped = ( ! empty($exportOptions['cc_php'][$ID]) and ! empty($exportOptions['cc_code'][$ID]) ) ? $exportOptions['cc_code'][$ID] : false;
 
 						switch ($exportOptions['cc_type'][$ID]) {
@@ -315,7 +315,7 @@ function pmxe_export_xml($exportQuery, $exportOptions, $preview = false, $is_cro
 								{										
 									if ($exportOptions['cc_label'][$ID] == 'product_type' and get_post_type() == 'product_variation')
 									{ 
-										$xmlWriter->writeElement('parent_sku', get_post_meta($record->post_parent, '_sku', true));
+										$xmlWriter->writeElement('parent_sku', $record->post_parent);
 										$xmlWriter->writeElement($element_name, 'variable');										
 									}
 									else
@@ -413,7 +413,15 @@ function pmxe_export_xml($exportQuery, $exportOptions, $preview = false, $is_cro
 		}		
 		else
 		{			
-			file_put_contents($file_path, wp_all_export_remove_colons(substr($xml, 0, -8)));
+			// include BOM to export file
+			if ($exportOptions['include_bom']) 
+			{
+				file_put_contents($file_path, chr(0xEF).chr(0xBB).chr(0xBF).wp_all_export_remove_colons(substr($xml, 0, -8)));
+			}
+			else
+			{
+				file_put_contents($file_path, wp_all_export_remove_colons(substr($xml, 0, -8)));
+			}			
 		}
 		
 		return $file_path;	
@@ -430,9 +438,16 @@ function pmxe_export_xml($exportQuery, $exportOptions, $preview = false, $is_cro
 
 			$target = $is_secure_import ? wp_all_export_secure_file($wp_uploads['basedir'] . DIRECTORY_SEPARATOR . PMXE_Plugin::UPLOADS_DIRECTORY) : $wp_uploads['path'];
 				
-			$export_file = $target . DIRECTORY_SEPARATOR . preg_replace('%- \d{4}.*%', '', $exportOptions['friendly_name']) . '- ' . date("Y F d H_i") . '.' . $exportOptions['export_to'];			
-			
-			file_put_contents($export_file, wp_all_export_remove_colons(substr($xmlWriter->flush(true), 0, -8)));
+			$export_file = $target . DIRECTORY_SEPARATOR . sanitize_file_name(preg_replace('%- \d{4}.*%', '', $exportOptions['friendly_name'])) . ' - ' . date("Y F d H_i") . '.' . $exportOptions['export_to'];								
+
+			if ($exportOptions['include_bom']) 
+			{
+				file_put_contents($export_file, chr(0xEF).chr(0xBB).chr(0xBF).wp_all_export_remove_colons(substr($xmlWriter->flush(true), 0, -8)));
+			}
+			else
+			{
+				file_put_contents($export_file, wp_all_export_remove_colons(substr($xmlWriter->flush(true), 0, -8)));
+			}
 
 			PMXE_Plugin::$session->set('file', $export_file);
 			

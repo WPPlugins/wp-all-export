@@ -259,7 +259,7 @@ class PMXE_Admin_Manage extends PMXE_Controller_Admin {
 				$uploads   = wp_upload_dir();
 				$targetDir = $uploads['basedir'] . DIRECTORY_SEPARATOR . PMXI_Plugin::TEMP_DIRECTORY;
 				
-				$export_file_name = "WP All Import Template - " . $export->friendly_name . ".txt";
+				$export_file_name = "WP All Import Template - " . sanitize_file_name($export->friendly_name) . ".txt";
 
 				file_put_contents($targetDir . DIRECTORY_SEPARATOR . $export_file_name, json_encode($export_data));						
 				
@@ -301,7 +301,7 @@ class PMXE_Admin_Manage extends PMXE_Controller_Admin {
 			if ( ! $export->getById($id)->isEmpty())
 			{					
 
-				$friendly_name = str_replace(":", "_", $export->friendly_name);
+				$friendly_name = sanitize_file_name($export->friendly_name);
 
 				@mkdir($bundle_dir);
 
@@ -330,13 +330,13 @@ class PMXE_Admin_Manage extends PMXE_Controller_Admin {
 				
 				@copy( $filepath, $bundle_dir . basename($filepath) );				
 
-				$bundle_path = $tmp_dir . sanitize_file_name($friendly_name) . '.zip';
+				$bundle_path = $tmp_dir . $friendly_name . '.zip';
 
 				PMXE_Zip::zipDir($bundle_dir, $bundle_path);
 
 				$bundle_url = $uploads['baseurl'] . str_replace($uploads['basedir'], '', $bundle_path);
 
-				PMXE_download::zip($bundle_url);						
+				PMXE_download::zip($bundle_path);						
 
 			}			
 		}

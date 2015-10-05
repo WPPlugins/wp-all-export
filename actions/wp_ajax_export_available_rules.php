@@ -32,6 +32,22 @@ function pmxe_wp_ajax_export_available_rules(){
 			
 			<?php
 		}
+		elseif($post['selected'] === 'post_date')
+		{
+			?>
+			<option value="equals"><?php _e('equals', 'wp_all_export_plugin'); ?></option>
+			<option value="not_equals"><?php _e("doesn't equal", 'wp_all_export_plugin'); ?></option>
+			<option value="greater"><?php _e('newer than', 'wp_all_export_plugin');?></option>
+			<option value="equals_or_greater"><?php _e('equal to or newer than', 'wp_all_export_plugin'); ?></option>
+			<option value="less"><?php _e('older than', 'wp_all_export_plugin'); ?></option>
+			<option value="equals_or_less"><?php _e('equal to or older than', 'wp_all_export_plugin'); ?></option>
+
+			<option value="contains"><?php _e('contains', 'wp_all_export_plugin'); ?></option>
+			<option value="not_contains"><?php _e("doesn't contain", 'wp_all_export_plugin'); ?></option>
+			<option value="is_empty"><?php _e('is empty', 'wp_all_export_plugin'); ?></option>
+			<option value="is_not_empty"><?php _e('is not empty', 'wp_all_export_plugin'); ?></option>
+			<?php
+		}
 		else
 		{
 			?>

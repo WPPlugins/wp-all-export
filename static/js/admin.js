@@ -34,6 +34,16 @@
 		$(this).attr('original-title', $(this).attr('title'));
 		$(this).removeAttr('title');
 	});	
+
+	if ($('#wp_all_export_code').length){
+		var editor = CodeMirror.fromTextArea(document.getElementById("wp_all_export_code"), {
+	        lineNumbers: true,
+	        matchBrackets: true,
+	        mode: "application/x-httpd-php",
+	        indentUnit: 4,
+	        indentWithTabs: true
+	    });
+	}
 	
 	// swither show/hide logic
 	$('input.switcher').live('change', function (e) {	
@@ -41,11 +51,16 @@
 		if ($(this).is(':radio:checked')) {
 			$(this).parents('form').find('input.switcher:radio[name="' + $(this).attr('name') + '"]').not(this).change();
 		}
-		var $targets = $('.switcher-target-' + $(this).attr('id'));
+		var $switcherID = $(this).attr('id');
+		var $targets = $('.switcher-target-' + $switcherID);
 
 		var is_show = $(this).is(':checked'); if ($(this).is('.switcher-reversed')) is_show = ! is_show;
 		if (is_show) {
-			$targets.fadeIn();
+			$targets.fadeIn('fast', function(){
+				if ($switcherID == 'coperate_php'){								
+					editor.setCursor(1);
+				}
+			});
 		} else {
 			$targets.hide().find('.clear-on-switch').add($targets.filter('.clear-on-switch')).val('');
 		}
@@ -664,7 +679,7 @@
 				$clone.find('input[name^=cc_sql]').val($addAnotherForm.find('textarea.column_value').val());
 				$clone.find('input[name^=cc_name]').val($name.val());
 
-				if ($export_data_type.val() == 'shop_order'){
+				if ($export_data_type.val() == 'shop_order' && $value_type.find('option:selected').val() != 'sql'){
 					$clone.find('input[name^=cc_type]').val('woo_order');					
 				}
 				else{
@@ -1098,7 +1113,9 @@
 	    $('.wp-all-export-advanced-field-options').click(function(){
 	    	if ($(this).find('span').html() == '+'){
 	    		$(this).find('span').html('-');
-	    		$('.wp-all-export-advanced-field-options-content').fadeIn();
+	    		$('.wp-all-export-advanced-field-options-content').fadeIn('fast', function(){	    			
+	    			if ($('#coperate_php').is(':checked')) editor.setCursor(1);
+	    		});	    		
 	    	}
 	    	else{
 	    		$(this).find('span').html('+');

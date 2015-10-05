@@ -6,8 +6,9 @@ class PMXE_Download
 	static public function zip($file_name)
 	{
 		
-		header('Content-type: application/zip;');
+		header('Content-type: application/zip');
 		header("Content-Disposition: attachment; filename=\"".basename($file_name)."\"");
+		header('Content-Length: ' . filesize($file_name));
 		readfile($file_name);
 		die;
 	}

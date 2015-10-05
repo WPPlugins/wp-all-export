@@ -426,7 +426,7 @@ function pmxe_export_csv($exportQuery, $exportOptions, $preview = false, $is_cro
 									
 								}	
 
-								if ($exportOptions['cc_label'][$ID] == 'product_type') $article['parent_sku']  = get_post_meta($record->post_parent, '_sku', true);		
+								if ($exportOptions['cc_label'][$ID] == 'product_type') $article['parent_sku']  = $record->post_parent;	
 								//if ( ! in_array('parent_sku', $taxes)) $taxes[] = 'parent_sku';
 
 							}							
@@ -575,7 +575,12 @@ function pmxe_export_csv($exportQuery, $exportOptions, $preview = false, $is_cro
 
 	if ($is_cron)
 	{
-		
+		// include BOM to export file
+		if ( ! $exported_by_cron and $exportOptions['include_bom'])
+		{
+			file_put_contents($file_path, chr(0xEF).chr(0xBB).chr(0xBF));
+		}
+
 		file_put_contents($file_path, ob_get_clean(), FILE_APPEND);
 
 		return $file_path;
@@ -591,9 +596,16 @@ function pmxe_export_csv($exportQuery, $exportOptions, $preview = false, $is_cro
 
 			$target = $is_secure_import ? wp_all_export_secure_file($wp_uploads['basedir'] . DIRECTORY_SEPARATOR . PMXE_Plugin::UPLOADS_DIRECTORY) : $wp_uploads['path'];				
 				
-			$export_file = $target . DIRECTORY_SEPARATOR . preg_replace('%- \d{4}.*%', '', $exportOptions['friendly_name']) . '- ' . date("Y F d H_i") . '.' . $exportOptions['export_to'];			
+			$export_file = $target . DIRECTORY_SEPARATOR . sanitize_file_name(preg_replace('%- \d{4}.*%', '', $exportOptions['friendly_name'])) . ' - ' . date("Y F d H_i") . '.' . $exportOptions['export_to'];			
 			
-			file_put_contents($export_file, ob_get_clean());
+			if ($exportOptions['include_bom']) 
+			{
+				file_put_contents($export_file, chr(0xEF).chr(0xBB).chr(0xBF).ob_get_clean());
+			}
+			else
+			{
+				file_put_contents($export_file, ob_get_clean());
+			}
 
 			PMXE_Plugin::$session->set('file', $export_file);
 			

@@ -234,7 +234,7 @@ function pmxe_export_acf_field_csv($field_value, $exportOptions, $ID, $recordID,
  										
 				    while( have_rows($field_name, $recordID) ): the_row(); 					
 
-				    	$row = acf_get_row();				    	
+				    	$row = XmlExportACF::acf_get_row();				    	
 
 				    	foreach ($row['field']['sub_fields'] as $sub_field) {				    					    		
 
@@ -268,7 +268,7 @@ function pmxe_export_acf_field_csv($field_value, $exportOptions, $ID, $recordID,
 				 	// loop through the rows of data
 				    while ( have_rows($field_name) ) : the_row();				
 
-						$row = acf_get_row();						
+						$row = XmlExportACF::acf_get_row();						
 
 						foreach ($row['field']['layouts'] as $layout) {	
 
