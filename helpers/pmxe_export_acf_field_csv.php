@@ -6,7 +6,7 @@ function pmxe_export_acf_field_csv($field_value, $exportOptions, $ID, $recordID,
 
 	$field_name = ($ID) ? $exportOptions['cc_label'][$ID] : $exportOptions['name'];			
 
-	$field_options = ($ID) ? unserialize($exportOptions['cc_options'][$ID]) : $exportOptions;
+	$field_options = ($ID) ? unserialize($exportOptions['cc_options'][$ID]) : $exportOptions;	
 
 	if ( ! empty($field_value) ) {		
 
@@ -22,7 +22,7 @@ function pmxe_export_acf_field_csv($field_value, $exportOptions, $ID, $recordID,
 			case 'date_time_picker':
 			case 'date_picker':
 
-				$field_value = date('Ymd', strtotime($field_value));
+				$field_value = date('Ymd', strtotime($field_value));				
 
 				break;
 			
@@ -71,11 +71,9 @@ function pmxe_export_acf_field_csv($field_value, $exportOptions, $ID, $recordID,
 				$put_to_csv = false;
 
 				break;
-			case 'paypal_item':						
+			case 'paypal_item':										
 
-				$acfs[] = $element_name . '_item_name';
-				$acfs[] = $element_name . '_item_description';
-				$acfs[] = $element_name . '_price';
+				$acfs[] = array($element_name . '_item_name', $element_name . '_item_description', $element_name . '_price');
 
 				if ( is_array($field_value) ){
 					foreach ($field_value as $key => $value) {
@@ -88,14 +86,11 @@ function pmxe_export_acf_field_csv($field_value, $exportOptions, $ID, $recordID,
 				break;
 			case 'google_map':
 
-				$article[$element_name . '_address'] = $field_value['address'];
-				$acfs[] = $element_name . '_address';
-								
-				$article[$element_name . '_lat'] = $field_value['lat'];
-				$acfs[] = $element_name . '_lat';
+				$acfs[] = array($element_name . '_address', $element_name . '_lat', $element_name . '_lng');
 
-				$article[$element_name . '_lng'] = $field_value['lng'];
-				$acfs[] = $element_name . '_lng';							
+				$article[$element_name . '_address'] = $field_value['address'];												
+				$article[$element_name . '_lat'] = $field_value['lat'];				
+				$article[$element_name . '_lng'] = $field_value['lng'];														
 									
 				$put_to_csv = false;
 
@@ -232,12 +227,14 @@ function pmxe_export_acf_field_csv($field_value, $exportOptions, $ID, $recordID,
 
 				if( have_rows($field_name, $recordID) ){
 
-					$repeater_element_name = empty($ID) ? $parent_field_name : $element_name;
+					// $repeater_element_name = empty($ID) ? $parent_field_name : $element_name;
 
-				    if ( ! empty($ID)) 
-				    	$acfs[$repeater_element_name] = array();
+				 //    if ( ! empty($ID)) 
+				 //    	$acfs[$repeater_element_name] = array();
 
 					$rowValues = array();
+
+					$repeater_sub_field_names = array();
  										
 				    while( have_rows($field_name, $recordID) ): the_row(); 					
 
@@ -291,9 +288,11 @@ function pmxe_export_acf_field_csv($field_value, $exportOptions, $ID, $recordID,
 
 				    foreach ($rowValues as $key => $values) {
 				    	$article[$element_name . '_' . $key] =  ($preview) ? trim(preg_replace('~[\r\n]+~', ' ', htmlspecialchars(implode($exportOptions['delimiter'], $values)))) : implode($exportOptions['delimiter'], $values);				    	
-				    	if ( ! in_array($element_name . '_' . $key, $acfs[$repeater_element_name])) $acfs[$repeater_element_name][] = $element_name . '_' . $key;
+				    	if ( ! in_array($element_name . '_' . $key, $repeater_sub_field_names)) $repeater_sub_field_names[] = $element_name . '_' . $key;
 				    }					    
-				 
+					
+					if ( ! empty($repeater_sub_field_names)) $acfs[] = $repeater_sub_field_names;
+
 				}							
 
 				$put_to_csv = false;
@@ -353,8 +352,7 @@ function pmxe_export_acf_field_csv($field_value, $exportOptions, $ID, $recordID,
 
 	if ($put_to_csv){
 
-
-		switch ($field_options['type']) {
+		switch ($field_options['type']) {			
 
 			case 'repeater':
 
@@ -362,37 +360,74 @@ function pmxe_export_acf_field_csv($field_value, $exportOptions, $ID, $recordID,
 
 				if ($acf->settings['version'] and version_compare($acf->settings['version'], '5.0.0') >= 0){		
 
-					$acf_fields = get_posts(array('posts_per_page' => -1, 'post_type' => 'acf-field', 'post_parent' => $field_options['ID'], 'post_status' => 'publish', 'orderby' => 'menu_order', 'order' => 'ASC'));				
+					if ( is_numeric($field_options['ID']))
+					{
+						$acf_fields = get_posts(array('posts_per_page' => -1, 'post_type' => 'acf-field', 'post_parent' => $field_options['ID'], 'post_status' => 'publish', 'orderby' => 'menu_order', 'order' => 'ASC'));				
 
-					if ( ! empty($acf_fields) ){
+						if ( ! empty($acf_fields) )
+						{
+							$repeater_sub_field_names = array();
 
-						foreach ($acf_fields as $field) {			
+							foreach ($acf_fields as $field) {			
 
-							$sub_name = $element_name . '_' . $field->post_excerpt;						
+								$sub_name = $element_name . '_' . $field->post_excerpt;						
 
-							if ( ! in_array($sub_name, $acfs)) $acfs[] = $sub_name;
+								if ( ! in_array($sub_name, $acfs) and ! in_array($sub_name, $repeater_sub_field_names)) $repeater_sub_field_names[] = $sub_name;
 
-						}
+							}
 
-					}						
+							if ( ! empty($repeater_sub_field_names)) $acfs[] = $repeater_sub_field_names;
+						}						
+					}					
+					else
+					{
+						$acf_fields = acf_local()->fields;
+							
+						if ( ! empty($acf_fields) )
+						{
+							$repeater_sub_field_names = array();
 
+							foreach ($acf_fields as $field_key => $field) 
+							{														
+								if ($field['parent'] == $field_options['key'])
+								{																	
+									$sub_name = $element_name . '_' . $field['name'];						
+
+									if ( ! in_array($sub_name, $acfs) and ! in_array($sub_name, $repeater_sub_field_names)) $repeater_sub_field_names[] = $sub_name;									
+								}
+							}
+
+							if ( ! empty($repeater_sub_field_names)) $acfs[] = $repeater_sub_field_names;
+						}		
+					}
 				}
+				else
+				{
+					if ( ! empty($field_options['sub_fields']))
+					{
+						$repeater_sub_field_names = array();
+						
+						foreach ($field_options['sub_fields'] as $n => $sub_field)
+						{							
+							$sub_name = $element_name . '_' . $sub_field['name'];						
 
+							if ( ! in_array($sub_name, $acfs) and ! in_array($sub_name, $repeater_sub_field_names)) $repeater_sub_field_names[] = $sub_name;									
+						}
+						if ( ! empty($repeater_sub_field_names)) $acfs[] = $repeater_sub_field_names;
+					}								
+				}
+				
 			break;
 
 			case 'google_map':
 			case 'location-field':				
 
-				$acfs[] = $element_name . '_address';
-				$acfs[] = $element_name . '_lat';
-				$acfs[] = $element_name . '_lng';							
+				$acfs[] = array($element_name . '_address', $element_name . '_lat', $element_name . '_lng');				
 				
 				break;
 			case 'paypal_item':						
 
-				$acfs[] = $element_name . '_item_name';
-				$acfs[] = $element_name . '_item_description';
-				$acfs[] = $element_name . '_price';
+				$acfs[] = array($element_name . '_item_name', $element_name . '_item_description', $element_name . '_price');				
 
 				break;			
 								
@@ -400,7 +435,7 @@ function pmxe_export_acf_field_csv($field_value, $exportOptions, $ID, $recordID,
 
 				$val = apply_filters('pmxe_acf_field', pmxe_filter( ( ! empty($field_value) ) ? maybe_serialize($field_value) : '', $fieldSnipped), $field_name, $recordID);			
 				$article[$element_name] = ($preview) ? trim(preg_replace('~[\r\n]+~', ' ', htmlspecialchars($val))) : $val;
-				$acfs[] = $element_name;	
+				$acfs[] = $element_name;					
 
 			break;
 

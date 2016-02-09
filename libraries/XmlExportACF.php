@@ -38,7 +38,11 @@ if ( ! class_exists('XmlExportACF') ){
 
 			if ($acf and version_compare($acf->settings['version'], '5.0.0') >= 0){
 
-				$saved_acfs = get_posts(array('posts_per_page' => -1, 'post_type' => 'acf-field-group'));																				
+				$saved_acfs = get_posts(array('posts_per_page' => -1, 'post_type' => 'acf-field-group'));	
+
+				$acfs = acf_local()->groups;																			
+
+				if ( ! empty($acfs) and is_array($acfs)) $this->_acf_groups = $acfs;
 
 			}
 			else{
@@ -57,6 +61,18 @@ if ( ! class_exists('XmlExportACF') ){
 			}								
 
 			if ( ! empty($this->_acf_groups) ){
+
+				foreach ($this->_acf_groups as $key => $acfObj) 
+				{
+					if (empty($this->_acf_groups[$key]['ID']) and ! empty($this->_acf_groups[$key]['key']))
+					{
+						$this->_acf_groups[$key]['ID'] = $acfs[$key]['key'];								
+					}
+					elseif (empty($this->_acf_groups[$key]['ID']) and ! empty($this->_acf_groups[$key]['id']))
+					{
+						$this->_acf_groups[$key]['ID'] = $this->_acf_groups[$key]['id'];								
+					}
+				}
 
 				// get all ACF fields
 				if ($acf->settings['version'] and version_compare($acf->settings['version'], '5.0.0') >= 0)
@@ -92,16 +108,41 @@ if ( ! class_exists('XmlExportACF') ){
 								}
 							}
 						}
+						else
+						{
+							$acf_fields = acf_local()->fields;
+							
+							if ( ! empty($acf_fields) )
+							{
+								foreach ($acf_fields as $field_key => $field) 
+								{
+									if ($field['parent'] == $acf_obj['key'])
+									{										
+										$fieldData = $field;									
+										
+										if (empty($fieldData['ID'])) 
+										{
+											$fieldData['ID'] = $fieldData['id'] = uniqid();
+										}
+
+										if ( ! empty($fieldData['name'])){ 
+											$this->_existing_acf_meta_keys[] = $fieldData['name'];										
+										}
+										
+										$this->_acf_groups[$key]['fields'][] = $fieldData;
+									}
+								}
+							}			
+						}
 					}
 				}
 				else
 				{
-
 					foreach ($this->_acf_groups as $key => $acf_obj) {
 
-						if (is_numeric($acf_obj['id'])){
+						$fields = array();
 
-							$fields = array();
+						if (is_numeric($acf_obj['id'])){							
 
 							foreach (get_post_meta($acf_obj['id'], '') as $cur_meta_key => $cur_meta_val)
 							{	
@@ -109,33 +150,51 @@ if ( ! class_exists('XmlExportACF') ){
 
 								$fields[] = (!empty($cur_meta_val[0])) ? unserialize($cur_meta_val[0]) : array();			
 														
-							}
+							}							
+						}
+						else
+						{							
+							global $acf_register_field_group;
 
-							if (count($fields)){
-
-								$sortArray = array();
-
-								foreach($fields as $field){
-								    foreach($field as $key2=>$value){
-								        if(!isset($sortArray[$key2])){
-								            $sortArray[$key2] = array();
-								        }
-								        $sortArray[$key2][] = $value;
-								    }
+							if ( ! empty($acf_register_field_group) )
+							{
+								foreach ($acf_register_field_group as $group) 
+								{																
+									if ($group['id'] == $acf_obj['ID'])
+									{																										
+										foreach ($group['fields'] as $field) 
+										{																	
+											$fields[] = $field;											
+										}
+									}
 								}
-
-								$orderby = "order_no"; 
-
-								array_multisort($sortArray[$orderby],SORT_ASC, $fields); 
-
-								foreach ($fields as $field){ 
-									if (in_array($field['type'], array('tab'))) continue;
-									$this->_acf_groups[$key]['fields'][] = $field;									
-									if ( ! empty($field['name'])) $this->_existing_acf_meta_keys[] = $field['name'];
-								}								
 							}
 						}
-					}					
+
+						if (count($fields)){
+
+							$sortArray = array();
+
+							foreach($fields as $field){
+							    foreach($field as $key2=>$value){
+							        if(!isset($sortArray[$key2])){
+							            $sortArray[$key2] = array();
+							        }
+							        $sortArray[$key2][] = $value;
+							    }
+							}
+
+							$orderby = "order_no"; 
+
+							@array_multisort($sortArray[$orderby],SORT_ASC, $fields); 
+							
+							foreach ($fields as $field){ 								
+								if (in_array($field['type'], array('tab'))) continue;
+								$this->_acf_groups[$key]['fields'][] = $field;									
+								if ( ! empty($field['name'])) $this->_existing_acf_meta_keys[] = $field['name'];
+							}								
+						}
+					}											
 				}
 
 				if ( ! empty($existing_meta_keys)){					

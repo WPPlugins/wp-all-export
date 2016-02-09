@@ -38,3 +38,14 @@
 		   }
 		}
 	}
+
+	if ( ! function_exists('pmxe_getExtension')){
+		function pmxe_getExtension($str) 
+	    {	    	
+	        $i = strrpos($str,".");        
+	        if (!$i) return "";
+	        $l = strlen($str) - $i;        
+	        $ext = substr($str,$i+1,$l);	        
+	        return (strlen($ext) <= 4) ? $ext : "";
+		}
+	}
