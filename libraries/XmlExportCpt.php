@@ -394,7 +394,7 @@ final class XmlExportCpt
 							if ($xmlWriter and XmlExportEngine::$exportOptions['export_to'] == 'xml')
 							{
 								$xmlWriter->beginElement($element_name_ns, 'parent_id', null);
-									$xmlWriter->writeData($article['parent_id']);
+									$xmlWriter->writeData($article['parent_id'], 'parent_id');
 								$xmlWriter->endElement();
 							}
 						}							
@@ -423,7 +423,47 @@ final class XmlExportCpt
 						wp_all_export_write_article( $article, $element_name, apply_filters('pmxe_sql_field', $val, $element_name, $entry->ID) );
 					}
 					break;
+
+				case 'wpml_trid':
+
+					$post_type = get_post_type($entry->ID);
+
+					$post_type = apply_filters( 'wpml_element_type', $post_type );
+
+					$post_language_details = apply_filters('wpml_element_language_details',
+						null, 
+						array(
+							'element_id'   => $entry->ID,
+							'element_type' => $post_type
+						)
+					);
+
+					$trid = empty($post_language_details->trid) ? '' : $post_language_details->trid;
+
+					wp_all_export_write_article( $article, $element_name, apply_filters('pmxe_trid_field', $trid, $element_name, $entry->ID) );
+
+					break;
 				
+				case 'wpml_lang':
+
+					$post_type = get_post_type($entry->ID);
+
+					$post_type = apply_filters( 'wpml_element_type', $post_type );
+
+					$post_language_details = apply_filters('wpml_element_language_details',
+						null, 
+						array(
+							'element_id'   => $entry->ID,
+							'element_type' => $post_type
+						)
+					);
+
+					$language_code = empty($post_language_details->language_code) ? '' : $post_language_details->language_code;
+
+					wp_all_export_write_article( $article, $element_name, apply_filters('pmxe_trid_field', $language_code, $element_name, $entry->ID) );
+
+					break;
+					
 				default:
 					# code...
 					break;
@@ -433,9 +473,13 @@ final class XmlExportCpt
 			{								
 				$element_name_in_file = XmlCsvExport::_get_valid_header_name( $element_name );
 				
+				$xmlWriter = apply_filters('wp_all_export_add_before_element', $xmlWriter, $element_name_in_file, XmlExportEngine::$exportID, $entry->ID);
+
 				$xmlWriter->beginElement($element_name_ns, $element_name_in_file, null);
-					$xmlWriter->writeData($article[$element_name]);
-				$xmlWriter->endElement();				
+					$xmlWriter->writeData($article[$element_name], $element_name_in_file);
+				$xmlWriter->endElement();	
+
+				$xmlWriter = apply_filters('wp_all_export_add_after_element', $xmlWriter, $element_name_in_file, XmlExportEngine::$exportID, $entry->ID);
 			}
 		}
 		return $article;

@@ -1,6 +1,7 @@
 .wpallexport-plugin .preview_a_row, 
 .wpallexport-plugin .add_column,
-.wpallexport-plugin .wp_all_export_auto_generate_data{
+.wpallexport-plugin .wp_all_export_auto_generate_data,
+.wpallexport-plugin .wp_all_export_clear_all_data{
 	background: #40acad;
 	-moz-border-radius: 4px;
 	-khtml-border-radius: 4px;
@@ -15,7 +16,8 @@
 	border: none;
 	cursor: pointer;
 }
-.wpallexport-plugin .wp_all_export_auto_generate_data{
+.wpallexport-plugin .wp_all_export_auto_generate_data,
+.wpallexport-plugin .wp_all_export_clear_all_data{
 	clear: none;
 	margin-left: 20px;
 	float: left;
@@ -2249,6 +2251,12 @@
 	border-bottom: 1px solid #ccc; 
 	padding: 10px; 
 	/*font-style:italic;*/
+}
+#post-preview .wpallexport-preview-title{
+	border-bottom: 1px solid #ccc;
+	margin-bottom: 0;
+	padding-bottom: 10px;
+	text-align: center;
 }
 #post-preview .wpallexport-preview-content{
 	padding: 15px;

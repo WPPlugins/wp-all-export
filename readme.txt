@@ -1,8 +1,8 @@
 === Export WordPress data to XML/CSV ===
 Contributors: soflyy, wpallimport
 Requires at least: 4.1
-Tested up to: 4.5.1
-Stable tag: 1.0.5
+Tested up to: 4.5.2
+Stable tag: 1.0.6
 Tags: wordpress csv export, wordpress xml export, xml, csv, datafeed, export, migrate, export csv from wordpress, export xml from wordpress, advanced xml export, advanced csv export, export data, bulk csv export, export custom post type, export woocommerce products, export woocommerce orders, migrate woocommerce, csv export, export csv, xml export, export xml, csv exporter, datafeed
 
 WP All Export is an extremely powerful exporter that makes it easy to export any XML or CSV file from WordPress. 
@@ -50,7 +50,7 @@ For technical support from the developers, please consider purchasing WP All Exp
 
 * **Guaranteed technical support via e-mail.**
 
-[Upgrade to the professional edition of WP All Export.](http://www.wpallimport.com/upgrade-to-wp-all-export-pro/?utm_source=wordpress.org&utm_medium=wordpress-dot-org-slash-wpae&utm_campaign=free+wp+all+export+plugin)
+[Upgrade to the Pro edition of WP All Export.](http://www.wpallimport.com/upgrade-to-wp-all-export-pro/?utm_source=wordpress.org&utm_medium=wordpress-dot-org-slash-wpae&utm_campaign=free+wp+all+export+plugin)
 
 = WordPress CSV Exports =
 
@@ -65,7 +65,7 @@ Sometimes you'll want to export your data so that some other tool, software, or 
 If you want to set up a WordPress XML export all you need to do is select 'XML' when configuring your export template. And just like a CSV export, an XML export will allow you to customize the element names and put them in any order you wish.
 
 == Premium Support ==
-Upgrade to the professional edition of WP All Export for premium support.
+Upgrade to the Pro edition of WP All Export for premium support.
 
 E-mail: support@wpallimport.com
 
@@ -77,6 +77,13 @@ Either: -
 * Unzip wp-all-export.zip and upload the contents to /wp-content/plugins/, and then activate the plugin from the Plugins page in WordPress
 
 == Changelog ==
+
+= 1.0.6 =
+* added new filters 'wp_all_export_is_wrap_value_into_cdata', 'wp_all_export_add_before_element', 'wp_all_export_add_after_element'
+* added 'WPML Translation ID' element to available data
+* modified preview to show first 10 records   
+* fixed csv export with non comma delimiter
+* fixed conflict with WP Google Maps Pro plugin 
 
 = 1.0.5 =
 * fixed misaligned columns on exporting product attributes
