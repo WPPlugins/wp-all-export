@@ -36,10 +36,13 @@ if ( ! class_exists('XmlExportACF') )
 
 			if ( ! empty($saved_acfs) ){
 				foreach ($saved_acfs as $key => $obj) {
-					$this->_acf_groups[] = array(
-						'ID' => $obj->ID,
-						'title' => $obj->post_title
-					);
+					if ( ! isset($acfs[$obj->post_name]))
+					{
+						$this->_acf_groups[] = array(
+							'ID' => $obj->ID,
+							'title' => $obj->post_title
+						);
+					}
 				}
 			}								
 
@@ -183,7 +186,7 @@ if ( ! class_exists('XmlExportACF') )
 				if ( ! empty($existing_meta_keys)){					
 					foreach ($existing_meta_keys as $key => $meta_key) {
 						foreach ($this->_existing_acf_meta_keys as $acf_key => $acf_value) {
-							if (in_array($meta_key, array($acf_value, "_" . $acf_value)) or strpos($meta_key, $acf_value) === 0 or strpos($meta_key, "_" . $acf_value) === 0){
+							if (in_array($meta_key, array($acf_value, "_" . $acf_value))) {
 								unset($existing_meta_keys[$key]);
 							}
 						}						
@@ -194,7 +197,9 @@ if ( ! class_exists('XmlExportACF') )
 
 		private static $additional_articles = array();
 
-		public static function export_acf_field($field_value  = '', $exportOptions, $ID, $pid, &$article, $xmlWriter = false, &$acfs, $element_name = '', $element_name_ns = '', $fieldSnipped = '', $group_id = '', $preview = false, $return_value = false )
+        private static $fc_sub_field_names = array();
+
+		public static function export_acf_field($field_value  = '', $exportOptions, $ID, $pid, &$article, $xmlWriter = false, &$acfs, $element_name = '', $element_name_ns = '', $fieldSnipped = '', $group_id = '', $preview = false, $return_value = false, $is_sub_field = false )
 		{
 			global $acf;
 
@@ -204,17 +209,24 @@ if ( ! class_exists('XmlExportACF') )
 			$field_options = ($ID) ? unserialize($exportOptions['cc_options'][$ID]) : $exportOptions;
 			$field_settings = ($ID) ? json_decode($exportOptions['cc_settings'][$ID], true) : false;
 
-			$is_xml_export = $xmlWriter and XmlExportEngine::$exportOptions['export_to'] == 'xml';
+			$is_xml_export = false;
+
+			if ( ! empty($xmlWriter) and XmlExportEngine::$exportOptions['export_to'] == 'xml' and ! in_array(XmlExportEngine::$exportOptions['xml_template_type'], array('custom', 'XmlGoogleMerchants')) ){
+				$is_xml_export = true;
+			}
 
 			if ( ! empty($field_value) ) 
 			{						
 				$field_value = maybe_unserialize($field_value);																					
 
-				$implode_delimiter = (isset($exportOptions['delimiter']) and $exportOptions['delimiter'] == ',') ? '|' : ',';	
+				$implode_delimiter = XmlExportEngine::$implode;
 
 				switch ($field_options['type']) 
 				{			
 					case 'date_time_picker':
+						$format = empty($field_options['return_format']) ? 'Y-m-d H:i:s' : $field_options['return_format'];
+						$field_value = date($format, strtotime($field_value));				
+						break;		
 					case 'date_picker':
 						$field_value = date('Ymd', strtotime($field_value));				
 						break;		
@@ -227,17 +239,27 @@ if ( ! class_exists('XmlExportACF') )
 						}
 						elseif(is_array($field_value))
 						{
-							$field_value = $field_value['url'];
+							$field_value = empty($field_value['url']) ? '' : $field_value['url'];
 						}
 						break;	
 
 					case 'gallery':																	
-						$v = array();
+						$v = array();						
+
 						foreach ($field_value as $key => $item) 
-						{
-							$v[] = $item['url'];											
+						{			
+							if (!empty($item['url'])){
+								$v[] = $item['url'];											
+							}							
+							elseif (is_numeric($item)){
+								$gallery_item_url = wp_get_attachment_url($item);
+								if (!empty($gallery_item_url)){
+									$v[] = $gallery_item_url;
+								}
+							}									
 						}
 						$field_value = implode($implode_delimiter, $v);
+
 						break;																																										
 					case 'location-field':
 						$localion_parts = explode("|", $field_value);
@@ -249,20 +271,20 @@ if ( ! class_exists('XmlExportACF') )
 								$xmlWriter->beginElement($element_name_ns, $element_name, null);
 									$xmlWriter->startElement('address');
 										$xmlWriter->writeData($localion_parts[0], 'address');
-									$xmlWriter->endElement();
+									$xmlWriter->closeElement();
 
 									if (!empty($localion_parts[1])){
 										$coordinates = explode(",", $localion_parts[1]);
 										if (!empty($coordinates)){
 											$xmlWriter->startElement('lat');
 												$xmlWriter->writeData($coordinates[0], 'lat');
-											$xmlWriter->endElement();
+											$xmlWriter->closeElement();
 											$xmlWriter->startElement('lng');
 												$xmlWriter->writeData($coordinates[1], 'lng');
-											$xmlWriter->endElement();
+											$xmlWriter->closeElement();
 										}
 									}
-								$xmlWriter->endElement();
+								$xmlWriter->closeElement();
 
 							}
 						}
@@ -322,10 +344,10 @@ if ( ! class_exists('XmlExportACF') )
 									foreach ($field_value as $key => $value) {
 										$xmlWriter->beginElement($element_name_ns, $key, null);
 											$xmlWriter->writeData($value, $key);
-										$xmlWriter->endElement();
+										$xmlWriter->closeElement();
 									}
 								}													
-							$xmlWriter->endElement();
+							$xmlWriter->closeElement();
 						}	
 						else
 						{
@@ -354,14 +376,14 @@ if ( ! class_exists('XmlExportACF') )
 							$xmlWriter->beginElement($element_name_ns, $element_name, null);
 								$xmlWriter->startElement('address');
 									$xmlWriter->writeData($field_value['address'], 'address');
-								$xmlWriter->endElement();
+								$xmlWriter->closeElement();
 								$xmlWriter->startElement('lat');
 									$xmlWriter->writeData($field_value['lat'], 'lat');
-								$xmlWriter->endElement();
+								$xmlWriter->closeElement();
 								$xmlWriter->startElement('lng');
 									$xmlWriter->writeData($field_value['lng'], 'lng');
-								$xmlWriter->endElement();
-							$xmlWriter->endElement();
+								$xmlWriter->closeElement();
+							$xmlWriter->closeElement();
 						}
 						else
 						{
@@ -491,7 +513,7 @@ if ( ! class_exists('XmlExportACF') )
 										{
 											$xmlWriter->startElement('term');
 												$xmlWriter->writeData($entry->name, 'term');
-											$xmlWriter->endElement();
+											$xmlWriter->closeElement();
 										}
 									}						
 								}
@@ -501,11 +523,11 @@ if ( ! class_exists('XmlExportACF') )
 									{
 										$xmlWriter->startElement('term');
 											$xmlWriter->writeData($entry->name, 'term');
-										$xmlWriter->endElement();
+										$xmlWriter->closeElement();
 									}
 								}
 
-							$xmlWriter->endElement();
+							$xmlWriter->closeElement();
 
 							$put_to_csv = false;
 						}
@@ -565,7 +587,7 @@ if ( ! class_exists('XmlExportACF') )
 						    	
 						    	the_row(); 									    							    
 
-						    	$row = self::acf_get_row();							    											    	
+						    	$row = self::acf_get_row();
 
 						    	if ($is_xml_export) $xmlWriter->startElement('row');				
 
@@ -581,7 +603,22 @@ if ( ! class_exists('XmlExportACF') )
 						    		else
 						    		{
 										$v = get_sub_field($sub_field['name']);				    			
-						    		}									    			
+						    		}							
+
+						    		if ($preview && ! $is_xml_export){
+						    			switch ($sub_field['type']) {
+											case 'textarea':
+											case 'oembed':
+											case 'wysiwyg':
+											case 'wp_wysiwyg':
+											case 'date_time_picker':
+											case 'date_picker':											
+												$v = preg_replace( "/\r|\n/", "", esc_html($v) );
+												break;											
+											default:
+												break;
+										}
+						    		}		    			
 									
 									$sub_field['delimiter'] = $implode_delimiter;
 
@@ -598,7 +635,8 @@ if ( ! class_exists('XmlExportACF') )
 				    					$fieldSnipped, 
 				    					'', 
 				    					$preview, 
-				    					$is_xml_export ? false : true
+				    					$is_xml_export ? false : true,
+                                        true
 				    				);
 						    		
 						    		if ( ! $is_xml_export )
@@ -608,7 +646,7 @@ if ( ! class_exists('XmlExportACF') )
 							    			case 'google_map':
 											case 'paypal_item':		
 											case 'location-field':
-							    			case 'repeater':									    								    									
+							    			case 'repeater':
 												
 												if ( ! empty($sub_field_value))
 												{
@@ -628,7 +666,7 @@ if ( ! class_exists('XmlExportACF') )
 						    		}						    																						
 						    	}						    	
 
-					    		if ($is_xml_export) $xmlWriter->endElement();				    		    				    					       				    
+					    		if ($is_xml_export) $xmlWriter->closeElement();				    		    				    					       				    
 						        				        				        				        				    
 						    endwhile;	
 
@@ -712,7 +750,7 @@ if ( ! class_exists('XmlExportACF') )
 						 
 						endif; 
 
-						if ($is_xml_export) $xmlWriter->endElement();												
+						if ($is_xml_export) $xmlWriter->closeElement();												
 
 						$put_to_csv = false;
 
@@ -720,23 +758,24 @@ if ( ! class_exists('XmlExportACF') )
 
 					case 'flexible_content':																	
 
-						$fc_sub_field_names = array();
+						if ( ! $is_sub_field ) self::$fc_sub_field_names = array();
 
 						if ($is_xml_export) $xmlWriter->beginElement($element_name_ns, $element_name, null);	
 
 						// check if the flexible content field has rows of data
-						if( have_rows($field_name) ):						
+						if( have_rows($field_name, $pid) ):
 
 						 	// loop through the rows of data
-						    while ( have_rows($field_name) ) : the_row();				
+						    while ( have_rows($field_name, $pid) ) : the_row();
 
 								$row = self::acf_get_row();
 
-								foreach ($row['field']['layouts'] as $layout) {								
+								foreach ($row['field']['layouts'] as $layout) {
 
 									if ($layout['name'] == $row['value'][ $row['i'] ]['acf_fc_layout']){
 
-										if ($is_xml_export) $xmlWriter->startElement($row['value'][ $row['i'] ]['acf_fc_layout'] . '_' . $row['i']);											
+										if ($is_xml_export) $xmlWriter->startElement($row['value'][ $row['i'] ]['acf_fc_layout'] . '_' . $row['i']);
+
 								    	foreach ($layout['sub_fields'] as $sub_field) {				    					    		
 								    		
 								    		$layout_field_name = $element_name . '_' . $layout['name'] . '_' . $row['i'];	
@@ -747,11 +786,30 @@ if ( ! class_exists('XmlExportACF') )
 								    		{
 								    			$v = $row['value'][ $row['i'] ][ $sub_field['key'] ];
 
-								    			if ($is_xml_export) 
+								    			if ($is_xml_export)
 								    			{
-								    				$v = acf_format_value($v, $row['post_id'], $sub_field);
+                                                    // apply filters
+                                                    $v = apply_filters( "acf/format_value", $v, $pid, $sub_field );
+                                                    $v = apply_filters( "acf/format_value/type={$sub_field['type']}", $v, $pid, $sub_field );
+                                                    $v = apply_filters( "acf/format_value/name={$sub_field['_name']}", $v, $pid, $sub_field );
+                                                    $v = apply_filters( "acf/format_value/key={$sub_field['key']}", $v, $pid, $sub_field );
 								    			}
-								    		}		
+								    		}
+
+								    		if ($preview && ! $is_xml_export){
+								    			switch ($sub_field['type']) {
+													case 'textarea':
+													case 'oembed':
+													case 'wysiwyg':
+													case 'wp_wysiwyg':
+													case 'date_time_picker':
+													case 'date_picker':											
+														$v = preg_replace( "/\r|\n/", "", esc_html($v) );														
+														break;											
+													default:
+														break;
+												}
+								    		}	
 
 								    		$sub_field['delimiter'] = $implode_delimiter;
 
@@ -768,8 +826,9 @@ if ( ! class_exists('XmlExportACF') )
 							    				$fieldSnipped, 
 							    				'', 
 							    				$preview, 
-							    				$is_xml_export ? false : true
-							    			);						    		
+							    				$is_xml_export ? false : true,
+                                                true
+							    			);
 
 								    		if ( ! $is_xml_export ) 						    				
 						    				{
@@ -781,24 +840,28 @@ if ( ! class_exists('XmlExportACF') )
 														{
 															foreach ($sub_field_values as $key => $values) {
 														    	$article[$layout_field_name . '_' . $key] =  ($preview) ? trim(preg_replace('~[\r\n]+~', ' ', htmlspecialchars(implode($implode_delimiter, $values)))) : implode($implode_delimiter, $values);				    	
-														    	if ( ! in_array($layout_field_name . '_' . $key, $fc_sub_field_names)) $fc_sub_field_names[] = $layout_field_name . '_' . $key;
+														    	if ( ! in_array($layout_field_name . '_' . $key, self::$fc_sub_field_names)) self::$fc_sub_field_names[] = $layout_field_name . '_' . $key;
 														   }					    																									
 														}
 
 									    				break;
-									    			
-									    			default:
-									    				
-									    				$article[$layout_field_name . '_' . $sub_field['name']] = $v;						    							
+                                                    case 'flexible_content':
 
-														if ( ! in_array($layout_field_name . '_' . $sub_field['name'], $fc_sub_field_names)) 
-															$fc_sub_field_names[] = $layout_field_name . '_' . $sub_field['name'];
+
+                                                        break;
+
+									    			default:
+
+									    				$article[$layout_field_name . '_' . $sub_field['name']] = is_array($sub_field_values) ? implode($implode_delimiter, $sub_field_values) : $sub_field_values;
+
+														if ( ! in_array($layout_field_name . '_' . $sub_field['name'], self::$fc_sub_field_names))
+															self::$fc_sub_field_names[] = $layout_field_name . '_' . $sub_field['name'];
 
 									    				break;
 									    		}
 						    				}								    								    		
 								    	}
-								    	if ($is_xml_export) $xmlWriter->endElement();							    	
+								    	if ($is_xml_export) $xmlWriter->closeElement();							    	
 								    }						    					    	
 							    }
 
@@ -810,9 +873,7 @@ if ( ! class_exists('XmlExportACF') )
 
 						endif;					
 
-						if ($is_xml_export) $xmlWriter->endElement();
-
-						if ( ! empty($fc_sub_field_names)) $acfs[$element_name] = $fc_sub_field_names;
+						if ($is_xml_export) $xmlWriter->closeElement();
 
 						$put_to_csv = false;
 						
@@ -824,7 +885,9 @@ if ( ! class_exists('XmlExportACF') )
 				}
 			}
 
-			if ($return_value) return $field_value;					
+			if ($return_value) return $field_value;
+
+            if ( ! empty(self::$fc_sub_field_names)) $acfs[$element_name] = self::$fc_sub_field_names;
 
 			if ($put_to_csv)
 			{					
@@ -834,7 +897,7 @@ if ( ! class_exists('XmlExportACF') )
 		    	{
 		    		$xmlWriter->beginElement($element_name_ns, $element_name, null);
 		    			$xmlWriter->writeData($val, $element_name);
-					$xmlWriter->endElement();	    		
+					$xmlWriter->closeElement();	    		
 		    	}
 		    	else
 		    	{		    				    			
@@ -872,6 +935,36 @@ if ( ! class_exists('XmlExportACF') )
 			}			
 
 			return $articles;
+		}
+
+		public function get_fields_options( &$fields, $field_keys = array() ){
+
+			if ( ! empty($this->_acf_groups) )
+			{
+				foreach ($this->_acf_groups as $key => $group) 
+				{
+					if ( ! empty($group['fields']))
+					{
+						foreach ($group['fields'] as $field) 
+						{
+							$field_key = $field['label'];
+
+							if ( ! in_array($field_key, $field_keys) ) continue;
+
+							$fields['ids'][] = 1;
+							$fields['cc_label'][] = $field['name'];
+							$fields['cc_php'][] = '';
+							$fields['cc_code'][] = '';
+							$fields['cc_sql'][] = '';
+							$fields['cc_options'][] = esc_html(serialize(array_merge($field, array('group_id' => ((!empty($group['ID'])) ? $group['ID'] : $group['id']) ))));
+							$fields['cc_type'][] = 'acf';
+							$fields['cc_value'][] = $field['name'];
+							$fields['cc_name'][] = $field_key;
+							$fields['cc_settings'][] = '';							
+						}
+					}
+				}	
+			}
 		}
 
 		public function render( & $i ){
@@ -985,7 +1078,7 @@ if ( ! class_exists('XmlExportACF') )
 
 		public static function prepare_import_template( $exportOptions, &$templateOptions, &$acf_list, $element_name, $field_options)
 		{
-			$field_tpl_key = $element_name . '[1]';
+			$field_tpl_key = $element_name . '[1]';			
 
 			$acf_list[] = '[' . $field_options['name'] . '] ' . $field_options['label'];
 
@@ -997,7 +1090,7 @@ if ( ! class_exists('XmlExportACF') )
 
 			$xpath_separator = $is_xml_template ? '/' : '_';
 
-			$implode_delimiter = ($exportOptions['delimiter'] == ',') ? '|' : ',';	
+			$implode_delimiter = XmlExportEngine::$implode;
 
 			switch ($field_options['type']) 
 			{
@@ -1021,20 +1114,28 @@ if ( ! class_exists('XmlExportACF') )
 					$field_template = '{' . $field_tpl_key . '}';							
 					break;
 				case 'gallery':
-				case 'relationship':
 
 					if ($is_xml_template)
 					{						
-						$field_template = '{' . $field_tpl_key . '}';						
+						$field_template = array(
+						  'gallery' => '{' . $field_tpl_key . '}'
+                        );
 					}
 					else
 					{
-						$field_tpl_key = str_replace("[1]", "", $field_tpl_key);
-
-						if ($implode_delimiter == "|")
-							$field_template = '[str_replace("|", ",",{' . $field_tpl_key . '[1]})]';
-						else
-							$field_template = '{' . $field_tpl_key . '[1]}';
+                        $field_template = array(
+                          'search_in_media' => 1,
+                          'delim' => $implode_delimiter,
+                          'gallery' => '{' . $field_tpl_key . '}'
+                        );						
+					}
+					break;
+				case 'relationship':
+					if ($implode_delimiter == "|") {
+						$field_template = '[str_replace("|", ",",{' . $field_tpl_key . '})]';
+					}
+					else{
+						$field_template = '{' . $field_tpl_key . '}';
 					}
 					break;
 				case 'post_object':
@@ -1290,8 +1391,7 @@ if ( ! class_exists('XmlExportACF') )
 
 					break;
 
-			}				
-
+			}							
 			return $field_template;
 		}
 
