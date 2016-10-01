@@ -135,6 +135,7 @@ class WpaeXmlProcessor
                                         $elementValue = str_replace($snippet, $tagValues[$snippet][$i], $elementValue);
                                         $this->replaceSnippetInAttributes($elementClone, $snippet, $tagValues[$snippet][$i]);
 
+
                                     } else {
                                         $elementValue = str_replace($snippet, "", $elementValue);
                                         $this->replaceSnippetInAttributes($elementClone, $snippet, "");
@@ -191,7 +192,7 @@ class WpaeXmlProcessor
             $functionName = explode('\'', $functionName);
             $functionName = $functionName[0];
         }
-        $functionName = str_replace(['(', ')', ',', ' ', '\'', '"'], '', $functionName);
+        $functionName = str_replace(array('(', ')', ',', ' ', '\'', '"'), '', $functionName);
 
         return $functionName;
     }
