@@ -1,6 +1,6 @@
 <?php
 
-namespace Wpae\VariationOptions;
+namespace Wpae\App\Service\VariationOptions;
 
 
 class VariationOptions implements VariationOptionsInterface

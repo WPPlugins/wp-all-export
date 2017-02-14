@@ -1,9 +1,9 @@
 <?php
 
-namespace Wpae\VariationOptions;
+namespace Wpae\App\Service\VariationOptions;
 
-
-use Wpae\Pro\VariationOptions\VariationOptions as ProVariationOptions;
+use Wpae\App\Service\Pro\VariationOptions\VariationOptions;
+use Wpae\App\Service\VariationOptions\VariationOptions as BasicVariationOptions;
 
 class VariationOptionsFactory
 {
@@ -11,10 +11,8 @@ class VariationOptionsFactory
     {
         switch ($pmxeEdition){
             case 'free':
-                return new VariationOptions();
-                break;
             case 'paid':
-                return new ProVariationOptions();
+                return new VariationOptions();
                 break;
             default:
                 throw new \Exception('Unknown PMXE edition');
