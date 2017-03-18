@@ -1,15 +1,19 @@
 <?php
-wp_enqueue_script('pmxe-angular-app', PMXE_ROOT_URL . '/dist/app.js', array('jquery'), PMXE_VERSION);
+if(getenv('WPAE_DEV')) {
+    wp_enqueue_script('pmxe-angular-app', PMXE_ROOT_URL . '/dist/app.js', array('jquery'), PMXE_VERSION);
+} else {
+    wp_enqueue_script('pmxe-angular-app', PMXE_ROOT_URL . '/dist/app.min.js', array('jquery'), PMXE_VERSION);
+}
 wp_enqueue_style('pmxe-angular-scss', PMXE_ROOT_URL . '/dist/styles.css', array(), PMXE_VERSION);
 
-$productAttributesJson = json_encode(XmlExportEngine::$globalAvailableSections['product_data']['additional']['attributes']['meta']);
+$productAttributesJson = empty(XmlExportEngine::$globalAvailableSections['product_data']['additional']['attributes']['meta']) ? '' : json_encode(XmlExportEngine::$globalAvailableSections['product_data']['additional']['attributes']['meta']);
 
-if(isset($_SERVER['DEVELOPMENT'])) {
+if(getenv('WPAE_DEV')) {
     wp_enqueue_script('pmxe-livereload', '//localhost:35729/livereload.js', array(), '3', true);
 }
 ?>
 <script type="text/javascript">
-    var wpae_product_attributes = <?php echo $productAttributesJson; ?>;
+    var wpae_product_attributes = <?php echo empty($productAttributesJson) ? '""' : $productAttributesJson; ?>;
 </script>
 <div ng-app="GoogleMerchants" ng-controller="mainController" ng-init="init('<?php if (class_exists("WooCommerce")) echo get_woocommerce_currency_symbol(); ?>', '<?php if (class_exists("WooCommerce")) echo  get_woocommerce_currency();?>')" class="googleMerchants" id="googleMerchants">
     <?php

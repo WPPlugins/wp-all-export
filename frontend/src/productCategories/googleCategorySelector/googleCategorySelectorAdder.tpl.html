@@ -5,6 +5,7 @@
            ng-change="categoryChanged()"
            ng-click="categoryClicked()"
            class="wpae-google-category-input"
+           ng-model-options="{ debounce: 200 }"
     />
     <google-category-selector style="position:absolute; z-index: 100; top: 41px; left: 1px;" />
 </div>

@@ -159,6 +159,11 @@ if ( ! class_exists('XmlExportEngine') ){
 				'label' => 'ping_status', 
 				'name'  => 'Ping Status',
 				'type'  => 'ping_status'
+			),
+			array(
+				'label' => 'post_modified',
+				'name'  => 'Post Modified Date',
+				'type'  => 'post_modified'
 			)
 		);	
 
@@ -393,6 +398,8 @@ if ( ! class_exists('XmlExportEngine') ){
 				
 				$this->init();						
 			}
+
+			if (empty(self::$exportOptions['delimiter'])) self::$exportOptions['delimiter'] = ',';
 
             self::$implode = (self::$exportOptions['delimiter'] == ',') ? '|' : ',';
 

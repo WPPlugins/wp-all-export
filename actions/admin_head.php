@@ -18,7 +18,7 @@ function pmxe_admin_head(){
 			if(typeof GoogleMerchants != 'undefined') {
 				GoogleMerchants.constant('NONCE', '<?php echo $wp_all_export_ajax_nonce; ?>');
 			}
-
+			var ajaxurl = '<?php echo admin_url( "admin-ajax.php" ); ?>';
 			var export_action = '<?php echo $export_action; ?>';
 			var wp_all_export_security = '<?php echo $wp_all_export_ajax_nonce; ?>';
 		</script>

@@ -37101,7 +37101,7 @@ angular.module('ngSanitize').filter('linky', ['$sanitize', function($sanitize) {
 
 var GoogleMerchants = angular.module('GoogleMerchants', ['templates-dist','dotjem.angular.tree', 'ngSanitize', 'ngAnimate', 'ng-slide-down', 'angular-click-outside']);
 
-GoogleMerchants.constant('BACKEND', '/wp-admin/admin-ajax.php?action=wpae_api&q=');
+GoogleMerchants.constant('BACKEND', ajaxurl+'?action=wpae_api&q=');
 
 GoogleMerchants.filter('safe', ['$sce', function($sce) {
     return $sce.trustAsHtml;
@@ -37761,7 +37761,7 @@ GoogleMerchants.controller('mainController', ['$scope', '$timeout', '$window', '
             if(response.redirect) {
                 $window.location.href = response.redirect;
             } else {
-                $window.location.href = '/wp-admin/admin.php?page=pmxe-admin-export&action=options';
+                $window.location.href = 'admin.php?page=pmxe-admin-export&action=options';
             }
 
         });
@@ -39036,6 +39036,7 @@ angular.module("productCategories/googleCategorySelector/googleCategorySelectorA
     "           ng-change=\"categoryChanged()\"\n" +
     "           ng-click=\"categoryClicked()\"\n" +
     "           class=\"wpae-google-category-input\"\n" +
+    "           ng-model-options=\"{ debounce: 200 }\"\n" +
     "    />\n" +
     "    <google-category-selector style=\"position:absolute; z-index: 100; top: 41px; left: 1px;\" />\n" +
     "</div>");

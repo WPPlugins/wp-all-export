@@ -3,7 +3,7 @@
 Plugin Name: WP All Export
 Plugin URI: http://www.wpallimport.com/export/
 Description: Export any post type to a CSV or XML file. Edit the exported data, and then re-import it later using WP All Import.
-Version: 1.1.2
+Version: 1.1.3
 Author: Soflyy
 */
 
@@ -52,7 +52,7 @@ else {
 	 */
 	define('PMXE_PREFIX', 'pmxe_');
 
-	define('PMXE_VERSION', '1.1.2');
+	define('PMXE_VERSION', '1.1.3');
 
 	define('PMXE_EDITION', 'free');
 
@@ -536,6 +536,10 @@ else {
 		 * Plugin activation logic
 		 */
 		public function activation() {
+
+			$installer = new \Wpae\App\Activation\Installer();
+			$installer->checkActivationConditions();
+
 			// uncaught exception doesn't prevent plugin from being activated, therefore replace it with fatal error so it does
 			set_exception_handler(create_function('$e', 'trigger_error($e->getMessage(), E_USER_ERROR);'));
 
@@ -587,7 +591,10 @@ else {
 		public function fix_db_schema(){
 
 			global $wpdb;
-			
+			$installed_ver = get_option( "wp_all_export_db_version" );
+
+			if ( $installed_ver == PMXE_VERSION ) return true;
+
 			if ( ! empty($wpdb->charset))
 				$charset_collate = "DEFAULT CHARACTER SET $wpdb->charset";
 			if ( ! empty($wpdb->collate))
@@ -639,6 +646,8 @@ else {
 			if ( ! $export_post_type ){				
 				$wpdb->query("ALTER TABLE {$table} ADD `export_post_type` VARCHAR(64) NOT NULL DEFAULT '';");
 			}
+
+			update_option( "wp_all_export_db_version", PMXE_VERSION );
 		}
 
 		/**

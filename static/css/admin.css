@@ -3840,3 +3840,30 @@ a.wpallexport-import-to-format span.wpallexport-import-to-title {
 		width: 65%;
 	}
 }
+
+.wpallexport-plugin .wpallimport-notify-wrapper .found_records.terminated, .wpallexport-plugin .found_records.terminated {
+	background: url(../img/ui_4.0/exclamation.png) no-repeat !important;
+}
+
+.wpallexport-plugin .wpallexport-notify-wrapper .found_records {
+	padding-left: 80px;
+	margin-bottom: 0;
+	margin-left: 40px;
+	margin-top: 35px;
+	margin-bottom: 20px;
+	position: relative;
+}
+
+.wpallexport-plugin .wpallexport-notify-wrapper .found_records h3 {
+	color: #425f9a;
+	margin-bottom: 0;
+	margin-top: 3px;
+	font-size: 22px;
+	line-height: 28px;
+}
+
+.wpallexport-plugin .wpallexport-notify-wrapper .found_records h4 {
+	color: #777;
+	margin-top: 5px;
+	font-size: 20px;
+}

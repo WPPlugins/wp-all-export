@@ -164,6 +164,10 @@ final class XmlExportCpt
 					
 					wp_all_export_write_article( $article, $element_name, apply_filters('pmxe_post_date', pmxe_filter($post_date, $fieldSnipped), $entry->ID) );
 					break;
+				case 'post_modified':
+                    $post_date = prepare_date_field_value($fieldSettings, get_post_modified_time('U', true, $entry->ID), "Ymd");
+                    wp_all_export_write_article( $article, $element_name, apply_filters('pmxe_post_modified_date', pmxe_filter($post_date, $fieldSnipped), $entry->ID) );
+                    break;
 				case 'parent':
 					wp_all_export_write_article( $article, $element_name, apply_filters('pmxe_post_parent', pmxe_filter($entry->post_parent, $fieldSnipped), $entry->ID) );
 					break;
@@ -318,15 +322,15 @@ final class XmlExportCpt
 				case 'attr':
 					
 					if ( ! empty($fieldValue)) {
-						if ( $entry->post_parent == 0 ) {
+                        if ( $entry->post_type != 'product_variation' ) {
 							$txes_list = get_the_terms($entry->ID, $fieldValue);
 							if ( ! is_wp_error($txes_list) and ! empty($txes_list)) {
 								$attr_new = array();										
 								foreach ($txes_list as $t) {
 									$attr_new[] = $t->name;
-								}																		
+								}
 								wp_all_export_write_article( $article, $element_name, apply_filters('pmxe_woo_attribute', pmxe_filter(implode($implode_delimiter, $attr_new), $fieldSnipped), $entry->ID, $fieldValue) );
-							}																		
+							}
 						}
 						else {
 							$attribute_pa = apply_filters('pmxe_woo_attribute', get_post_meta($entry->ID, 'attribute_' . $fieldValue, true), $entry->ID, $fieldValue);
@@ -337,7 +341,7 @@ final class XmlExportCpt
 							wp_all_export_write_article( $article, $element_name, $attribute_pa );
 						}								
 
-						// if ( ! in_array($element_name, $attributes)) $attributes[] = $element_name;						
+						// if ( ! in_array($element_name, $attributes)) $attributes[] = $element_name;
 					}							
 					break;
 				

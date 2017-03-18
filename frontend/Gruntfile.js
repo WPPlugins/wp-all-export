@@ -10,10 +10,10 @@ module.exports = function(grunt) {
         uglify: {
             dist: {
                 files: {
-                    '../dist/app.js': [ '../dist/app.js' ]
+                    '../dist/app.min.js': [ '../dist/app.js' ]
                 },
                 options: {
-                    mangle: false
+                    mangle: true
                 }
             }
         },
@@ -67,7 +67,7 @@ module.exports = function(grunt) {
         watch: {
             dev: {
                 files: [ 'Gruntfile.js', 'src/**/*.js', 'src/**/*.html', 'src/**/*.scss' ],
-                tasks: [ 'html2js:dist', 'sass', 'concat:css', 'concat:dist', 'clean:temp' ],
+                tasks: [ 'html2js:dist', 'sass', 'concat:css', 'concat:dist', 'clean:temp', 'package' ],
                 options: {
                     atBegin: true,
                     livereload:true
@@ -139,7 +139,6 @@ module.exports = function(grunt) {
 
     grunt.registerTask('dev', ['connect:server', 'watch:dev' ]);
     grunt.registerTask('test', [ 'bower', 'jshint', 'karma:continuous' ]);
-    grunt.registerTask('minified', [ 'bower', 'connect:server', 'watch:min' ]);
-    grunt.registerTask('package', [ 'bower', 'jshint', 'karma:unit', 'html2js:dist', 'concat:dist', 'uglify:dist',
-        'clean:temp', 'compress:dist' ]);
+    grunt.registerTask('minified', ['connect:server', 'watch:min' ]);
+    grunt.registerTask('package', [ 'html2js:dist', 'sass', 'concat:css', 'concat:dist', 'clean:temp', 'uglify:dist']);
 };

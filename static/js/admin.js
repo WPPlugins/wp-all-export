@@ -436,7 +436,7 @@
 
 		    		$('#wp_all_export_available_rules').html('<div class="wp_all_export_preloader" style="display:block;"></div>');
 
-		    		var date_fields = ['post_date', 'comment_date', 'user_registered', 'cf__completed_date', 'product_date'];
+		    		var date_fields = ['post_date', 'post_modified', 'comment_date', 'user_registered', 'cf__completed_date', 'product_date'];
 
 	    			if ( date_fields.indexOf(params.selected) > -1 )
 		    		{
@@ -1325,6 +1325,7 @@
 				case 'date':											
 				case 'comment_date':
 				case 'user_registered':
+				case 'post_modified':
 					var $dateType = $addAnotherForm.find('select.date_field_export_data').val();
 					if ($dateType == 'unix')
 						$clone.find('input[name^=cc_settings]').val('unix');
@@ -1358,6 +1359,7 @@
 					switch ($woo_type.val()) {
 						case 'post_date':
 						case '_completed_date':
+						case 'post_modified':
 							var $dateType = $addAnotherForm.find('select.date_field_export_data').val();
 							if ($dateType == 'unix')
 								$clone.find('input[name^=cc_settings]').val('unix');
@@ -1487,6 +1489,7 @@
 					{
 						case 'post_date':
 						case '_completed_date':
+						case 'post_modified':
 
 							$addAnotherForm.find('select.date_field_export_data').find('option').each(function(){
 								if ($(this).val() == $settings || $settings != 'unix' && $(this).val() == 'php')
@@ -1509,6 +1512,7 @@
 				case 'date':
 				case 'comment_date':
 				case 'user_registered':
+				case 'post_modified':
 					$addAnotherForm.find('select.date_field_export_data').find('option').each(function(){
 						if ($(this).val() == $settings || $settings != 'unix' && $(this).val() == 'php') 
 							$(this).attr({'selected':'selected'}).click();

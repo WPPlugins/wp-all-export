@@ -211,7 +211,7 @@ GoogleMerchants.controller('mainController', ['$scope', '$timeout', '$window', '
             if(response.redirect) {
                 $window.location.href = response.redirect;
             } else {
-                $window.location.href = '/wp-admin/admin.php?page=pmxe-admin-export&action=options';
+                $window.location.href = 'admin.php?page=pmxe-admin-export&action=options';
             }
 
         });
