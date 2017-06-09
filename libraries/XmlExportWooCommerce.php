@@ -15,12 +15,12 @@ if ( ! class_exists('XmlExportWooCommerce') )
 			array(
 				'name'  => 'product_type',
 				'type'  => 'cats',				
-				'label' => 'product_type',
+				'label' => 'product_type'
 			),
             array(
                 'label' => 'parent',
                 'name'  => 'Parent Product ID',
-                'type'  => 'parent',
+                'type'  => 'parent'
             )
 		);
 		
@@ -141,8 +141,7 @@ if ( ! class_exists('XmlExportWooCommerce') )
                 $default_fields[] = array(
                     'label' => 'parent',
                     'name'  => 'Parent Product ID',
-                    'type'  => 'parent',
-                    'auto'  => true
+                    'type'  => 'parent'
                 );
 				return array_map(array( &$this, 'fix_titles'), $default_fields);	
 			}

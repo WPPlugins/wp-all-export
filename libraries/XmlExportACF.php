@@ -954,7 +954,7 @@ if ( ! class_exists('XmlExportACF') )
 		    	{		    				    			
 					// $article[$element_name] = ($preview) ? trim(preg_replace('~[\r\n]+~', ' ', htmlspecialchars($val))) : $val;
 					wp_all_export_write_article( $article, $element_name, ($preview) ? trim(preg_replace('~[\r\n]+~', ' ', htmlspecialchars($val))) : $val);
-					if ( ! isset($acfs[$element_name])) $acfs[$element_name] = $element_name;						
+					if ( ! isset($acfs[$element_name]) && ! in_array($field_options['type'], array('repeater'))) $acfs[$element_name] = $element_name;
 		    	}									
 			}
 		}
