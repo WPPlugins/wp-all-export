@@ -261,6 +261,7 @@ if ( ! class_exists('XmlExportWooCommerceOrder') )
 		private $taxes 		= array();
 		private $attributes = array();
 		private $articles 	= array();
+		private $exclude_from_filling = array();
 
 		protected function prepare_export_data( $record, $options, $elId, $preview ){						
 
@@ -280,6 +281,8 @@ if ( ! class_exists('XmlExportWooCommerceOrder') )
 		
 			if ( empty($this->order_id) or $this->order_id != $record->ID)
 			{
+				$this->__coupons_used = array();
+
 				$this->order_id   = $record->ID;
 
 				$all_order_items  = $wpdb->get_results("SELECT * FROM {$table_prefix}woocommerce_order_items WHERE order_id = {$record->ID}");
@@ -362,7 +365,7 @@ if ( ! class_exists('XmlExportWooCommerceOrder') )
 									// do not export anything if product doesn't exist
 									if ( ! empty($_product) )
 									{										
-										$item_add_data = XmlExportCpt::prepare_data( $_product, false, $this->acfs, $this->woo, $this->woo_order, ",", $preview, true, $subID );
+										$item_add_data = XmlExportCpt::prepare_data( $_product, XmlExportEngine::$exportOptions, false, $this->acfs, $this->woo, $this->woo_order, ",", $preview, true, $subID );
 
 										if ( ! empty($item_add_data))
 										{
@@ -389,16 +392,35 @@ if ( ! class_exists('XmlExportWooCommerceOrder') )
 						
 						$data[$options['cc_name'][$elId]] = ( strpos($options['cc_value'][$elId], "_") === 0 ) ? get_post_meta($record->ID, $options['cc_value'][$elId], true) : $record->{$options['cc_value'][$elId]};
 
-						if ($options['cc_value'][$elId] == "post_title")
-						{							
-							$data[$options['cc_name'][$elId]] = str_replace("&ndash;", '-', $data[$options['cc_name'][$elId]]);
-						}						
+						switch ($options['cc_value'][$elId]){
+							case 'post_title':
+								$data[$options['cc_name'][$elId]] = str_replace("&ndash;", '-', $data[$options['cc_name'][$elId]]);
+								break;
+							case 'post_date':
+								$data[$options['cc_name'][$elId]] = prepare_date_field_value($options['cc_settings'][$elId], get_post_time('U', true, $record->ID), "Ymd");
+								break;
+							case '_completed_date':
+								$_completed_date = get_post_meta($record->ID, '_completed_date', true);
+								$_completed_date_unix = empty($_completed_date) ? '' : strtotime($_completed_date);
+								$data[$options['cc_name'][$elId]] = empty($_completed_date_unix) ? '' : prepare_date_field_value($options['cc_settings'][$elId], $_completed_date_unix, "Ymd");
+								break;
+							case '_customer_user_email':
+								$customer_user_id = get_post_meta($record->ID, '_customer_user', true);
+								if ( $customer_user_id ){
+									$user = get_user_by( 'id', $customer_user_id );
+									if ($user){
+										$data[$options['cc_name'][$elId]] = $user->user_email;
+									}
+								}
+								if (empty($data[$options['cc_name'][$elId]])) $data[$options['cc_name'][$elId]] = get_post_meta($record->ID, '_billing_email', true);
+								break;
+						}
 
 						$data[$options['cc_name'][$elId]] = pmxe_filter( $data[$options['cc_name'][$elId]], $fieldSnipped);	
-
-						break;	
 					
+						break;
 				}
+
 			}
 
 			return $data;
@@ -421,14 +443,17 @@ if ( ! class_exists('XmlExportWooCommerceOrder') )
 					if ( ! empty($data))
 					{													
 						if ( $key == 'items' and ( $options['order_item_per_row'] or $options['xml_template_type'] == 'custom'))
-						{																		
+						{
 							foreach ($data as $item) {			
 								$additional_article = array();											
 								if ( ! empty($item) ){																		
 									foreach ($item as $item_key => $item_value) {
 										$final_key = preg_replace("%\s#\d*%", "", $item_key);										
-										$additional_article[$final_key] = $item_value;										
-										// if ( ! in_array($final_key, $titles) ) $titles[] = $final_key;
+										$additional_article[$final_key] = $item_value;
+										if ( ! empty($this->exclude_from_filling[$item_key])){
+											unset($this->exclude_from_filling[$item_key]);
+											$this->exclude_from_filling[$final_key] = 1;
+										}
 									}									
 								}																				
 
@@ -442,7 +467,7 @@ if ( ! class_exists('XmlExportWooCommerceOrder') )
 									}								
 									$this->additional_articles[] = $additional_article;
 								}
-							}													
+							}
 						}	
 						else
 						{			
@@ -488,6 +513,11 @@ if ( ! class_exists('XmlExportWooCommerceOrder') )
 					foreach ($this->additional_articles as $article) {	
 						if ($options['order_item_fill_empty_columns'] and $options['export_to'] == 'csv')
 						{
+							if (!empty($this->exclude_from_filling)){
+								foreach ($this->exclude_from_filling as $key => $value) {
+									$article[$key] = isset($article[$key]) ? $article[$key] : '';
+								}
+							}
 							foreach ($article as $key => $value) {
 								unset($base_article[$key]);				
 							}									
@@ -500,7 +530,7 @@ if ( ! class_exists('XmlExportWooCommerceOrder') )
 					}
 					$this->additional_articles = array();
 				}				
-			}			
+			}
 
 			return $articles;
 		}
@@ -760,7 +790,7 @@ if ( ! class_exists('XmlExportWooCommerceOrder') )
 									$xmlWriter->startElement(preg_replace("%(s|es)$%", "", ucfirst($key)));
 									foreach ($item as $item_key => $item_value) {
 										$element_name_ns = '';	
-										$element_name = str_replace("-", "_", preg_replace('/[^a-z0-9:_]/i', '', preg_replace("%#\d%", "", $item_key)));
+										$element_name = str_replace("-", "_", preg_replace('/[^a-z0-9:_]/i', '', preg_replace("%#\d*%", "", $item_key)));
 										if (strpos($element_name, ":") !== false)
 										{
 											$element_name_parts = explode(":", $element_name);
@@ -960,7 +990,8 @@ if ( ! class_exists('XmlExportWooCommerceOrder') )
 							</div>
 						</li>
 						<?php
-						foreach ($section['meta'] as $cur_meta_key => $field) {									
+						foreach ($section['meta'] as $cur_meta_key => $field) {
+							$is_auto_field = ( ! empty($field['auto']) or XmlExportEngine::$is_auto_generate_enabled and 'specific' != $this->post['export_type']);
 							?>
 							<li class="pmxe_<?php echo $slug; ?> <?php if ( ! in_array($slug, array('order', 'customer', 'cf', 'other'))) : ?>wpallexport_disabled<?php endif;?>">
 								<div class="custom_column" rel="<?php echo ($i + 1);?>">
@@ -979,8 +1010,8 @@ if ( ! class_exists('XmlExportWooCommerceOrder') )
 							</li>
 							<?php
 							$i++;												
-						}
-						endif;																		
+						}	
+						endif;																	
 
 						if ( ! empty($section['additional']) )
 						{

@@ -15,7 +15,8 @@
 		'isProductVariationsExport' : function() {
 			return this.hasVariations;
 		},
-		'hasVariations' : false
+		'hasVariations' : false,
+		'modeEnabled' : true
 	};
 
 	function processElementName($element, $elementName){
@@ -99,11 +100,10 @@
 		if ( exportType == 'custom' && isDraggingOverTextEditor(e))
 		{
 			xml_editor.focus();
-			var $elementName;
 
 			if ( ui.helper.find('.custom_column').length )
 			{
-				$elementName = ui.helper.find('.custom_column').find('input[name^=cc_name]').val();
+				var $elementName = ui.helper.find('.custom_column').find('input[name^=cc_name]').val();
 
 				var $elementValue = $elementName;
 				$elementName = helpers.sanitizeElementName($elementName);
@@ -113,7 +113,7 @@
 			}
 			if ( ui.helper.find('.default_column').length )
 			{
-				$elementName = ui.helper.find('.default_column').find('.wpallexport-element-label').html();
+				var $elementName = ui.helper.find('.default_column').find('.wpallexport-element-label').html();
 				if ( ! ui.helper.find('.default_column').hasClass('wp-all-export-custom-xml-drag-over') ) ui.helper.find('.default_column').addClass('wp-all-export-custom-xml-drag-over');
 			}
 
@@ -154,7 +154,7 @@
 	}
 
 	var initDraggable = function() {
-		$( "#available_data li:not(.available_sub_section)").draggable({
+		$( "#available_data li:not(.available_sub_section, .wpallexport_disabled)").draggable({
 			appendTo: "body",
 			containment: "document",
 			helper: dragHelper,
@@ -174,7 +174,7 @@
 
 	var resetDraggable = function() {
 
-		var $draggableSelector = $("#available_data li:not(.available_sub_section)");
+		var $draggableSelector = $("#available_data li:not(.available_sub_section, .wpallexport_disabled)");
 
 		if($draggableSelector.data('ui-draggable')){
 			$draggableSelector.draggable('destroy');
@@ -2432,6 +2432,31 @@
 			$('.disabled_fields_upgrade_notice').hide();
 			$('.save_action').removeClass('wp_all_export_disabled_button').removeAttr('disabled');
 		}
+
 	});
 
-});})(jQuery);
+	var $el = $('#available_data');
+	if($el) {
+		if($el.offset()) {
+
+
+			var originalOffset = $el.offset().top - 50;
+			var elementWidth = $el.width();
+
+			$el.css('width', elementWidth);
+
+			$(window).scroll(function (e) {
+
+				var isPositionFixed = ($el.css('position') == 'fixed');
+				if ($(this).scrollTop() > originalOffset && !isPositionFixed) {
+					$('#available_data').css({'position': 'fixed', 'top': '50px'});
+				}
+				if ($(this).scrollTop() < originalOffset && isPositionFixed) {
+					$('#available_data').css({'position': 'static', 'top': '50px'});
+				}
+			});
+		}
+	}
+
+
+});})(jQuery, window.EventService);
