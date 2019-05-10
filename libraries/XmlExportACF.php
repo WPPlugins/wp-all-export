@@ -23,7 +23,12 @@ if ( ! class_exists('XmlExportACF') )
 
 				$saved_acfs = get_posts(array('posts_per_page' => -1, 'post_type' => 'acf-field-group'));
 
-				$acfs = acf_local()->groups;
+				if (function_exists('acf_local')) {
+                    $acfs = acf_local()->groups;
+                }
+                if (empty($acfs) && function_exists('acf_get_local_field_groups')) {
+                    $acfs = acf_get_local_field_groups();
+                }
 
 				if ( ! empty($acfs) and is_array($acfs)) $this->_acf_groups = $acfs;
 
@@ -96,7 +101,12 @@ if ( ! class_exists('XmlExportACF') )
 						}
 						else
 						{
-							$acf_fields = acf_local()->fields;
+                            if (function_exists('acf_local')) {
+                                $acf_fields = acf_local()->fields;
+                            }
+                            if (empty($acf_fields) && function_exists('acf_get_local_fields')) {
+                                $acf_fields = acf_get_local_fields();
+                            }
 
 							if ( ! empty($acf_fields) )
 							{
