@@ -2,7 +2,7 @@
 Contributors: soflyy, wpallimport
 Requires at least: 5.0
 Tested up to: 5.8
-Stable tag: 1.2.9
+Stable tag: 1.2.10
 Tags: export, wordpress csv export, wordpress xml export, export woocommerce, migrate, export csv from wordpress, export xml from wordpress, advanced xml export, advanced csv export, export data, bulk csv export, export custom post type, export woocommerce products, export woocommerce orders, migrate woocommerce, csv export, export csv, xml export, export xml, csv exporter, datafeed
 
 Easily export any data from WordPress. Drag & drop to create a completely custom spreadsheet, CSV, or XML file.
@@ -91,9 +91,11 @@ Either: -
 
 == Changelog ==
 
+= 1.2.10 =
+* bugfix: WP_Query Results export only works with the User Export Add-On active
+
 = 1.2.9 =
 * maintenance: compatibility with Elementor v3.3 JavaScript changes
-
 
 = 1.2.8 =
 * improvement: add more info about client mode on the settings page

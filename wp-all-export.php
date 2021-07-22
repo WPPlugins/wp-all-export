@@ -3,7 +3,7 @@
 Plugin Name: WP All Export
 Plugin URI: http://www.wpallimport.com/upgrade-to-wp-all-export-pro/?utm_source=export-plugin-free&utm_medium=wp-plugins-page&utm_campaign=upgrade-to-pro
 Description: Export any post type to a CSV or XML file. Edit the exported data, and then re-import it later using WP All Import.
-Version: 1.2.9
+Version: 1.2.10
 Author: Soflyy
 */
 
@@ -59,11 +59,13 @@ else {
 	 */
 	define('PMXE_PREFIX', 'pmxe_');
 
-	define('PMXE_VERSION', '1.2.9');
+	define('PMXE_VERSION', '1.2.10');
 
     define('PMXE_ASSETS_VERSION', '-1.0.1');
 
     define('PMXE_EDITION', 'free');
+
+    define('PMXE_USE_NAMESPACES', true);
 
 	/**
 	 * Plugin root uploads folder name
@@ -236,6 +238,8 @@ else {
             add_action('admin_init', array($this, 'fix_db_schema'));
             add_action('init', array($this, 'init'));
 
+	        add_action( 'after_plugin_row_wp-all-export/wp-all-export.php', array($this,'custom_update_message'), 10, 3 );
+
         }
 
         /**
@@ -347,10 +351,33 @@ else {
             $notice->render();
         }
 
+        public function showDismissibleNotice($message, $noticeId)
+        {
+            $notice = new \Wpae\WordPress\SitewideAdminDismissibleNotice($message, $noticeId);
+            if (!$notice->isDismissed()) {
+                $notice->render();
+            }
+        }
+
 		/**
 		 * pre-dispatching logic for admin page controllers
 		 */
 		public function adminInit() {
+
+			if ( current_user_can( 'manage_options' ) && (!XmlExportEngine::get_addons_service()->isAcfAddonActive() || !XmlExportEngine::get_addons_service()->isWooCommerceAddonActive())){
+
+				$website = get_site_url();
+				$salt    = "datacaptain";
+				$hash    = base64_encode( $website . $salt );
+				$product = "wpae-free-upgrade";
+
+				$wpae_add_on_discount_link = "https://www.wpallimport.com?discount-site=" . urlencode( $website ) . "&discount-hash=" . $hash . "&discount-item=" . $product;
+
+				$this->showDismissibleNotice( '<h1 style="padding-top:0">Important Notice Regarding WP All Export</h1><br><strong>WP All Export will soon receive an update requiring paid add-ons to export ACF and WooCommerce data.<br/>We are providing these Pro add-ons to all current users of WP All Export, free of charge.
+<br/><br/>
+<a href="'.$wpae_add_on_discount_link.'&utm_source=export-plugin-free&utm_medium=wpae-addons-notice&utm_campaign=free-export-acf-woo-add-ons
+" target="_blank">Click here to download your free Pro add-ons.</a></strong>', 'wpae_free_pro_woocommerce_addon_notice' );
+			}
 
 			// create history folder
 			$uploads = wp_upload_dir();
@@ -920,6 +947,28 @@ else {
             }
             return $subject;
         }
+
+		public function custom_update_message( $file, $plugin, $status ) {
+
+			if ( ! XmlExportEngine::get_addons_service()->isAcfAddonActive() || ! XmlExportEngine::get_addons_service()->isWooCommerceAddonActive() ) {
+				$website = get_site_url();
+				$salt    = "datacaptain";
+				$hash    = base64_encode( $website . $salt );
+				$product = "wpae-free-upgrade";
+
+				$wpae_add_on_discount_link = "https://www.wpallimport.com?discount-site=" . urlencode( $website ) . "&discount-hash=" . $hash . "&discount-item=" . $product;
+
+				$wp_list_table = _get_list_table( 'WP_Plugins_List_Table' );
+				printf(
+					'<tr class="plugin-update-tr"><td colspan="%s" class="plugin-update update-message notice inline notice-warning notice-alt"><div class="update-message"><h4 style="margin: 0; font-size: 14px;">%s</h4>%s</div></td></tr>',
+					$wp_list_table->get_column_count(),
+					'',
+					'<br/><h1 style="padding-top:0">Important Notice Regarding WP All Export</h1><br><strong>WP All Export will soon receive an update requiring paid add-ons to export ACF and WooCommerce data.<br/>We are providing these Pro add-ons to all current users of WP All Export, free of charge.
+                <br/><br/>
+                <a href="' . $wpae_add_on_discount_link . '&utm_source=export-plugin-free&utm_medium=wpae-addons-notice&utm_campaign=free-export-acf-woo-add-ons" target="_blank">Click here to download your free Pro add-ons.</a>'
+				);
+			}
+		}
     }
 
 	PMXE_Plugin::getInstance();

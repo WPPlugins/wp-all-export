@@ -1,14 +1,28 @@
 <?php
 $addons = new \Wpae\App\Service\Addons\AddonService();
 ?>
-<div class="wpallexport-header" style="overflow:hidden; height: 60px; padding-top: 10px; margin-bottom: -20px;">
+
+<div class="wpallexport-header" style="overflow:hidden; height: 70px; padding-top: 10px; margin-bottom: -15px;">
     <div class="wpallexport-logo"></div>
     <div class="wpallexport-title">
-        <p><?php _e('WP All Export', 'wp_all_export_plugin'); ?></p>
         <h3><?php _e('Manage Exports', 'wp_all_export_plugin'); ?></h3>
     </div>
 </div>
+<!-- TO DO: REMOVE THIS SNIPPET -->
+<script type="text/javascript">
+    (function ($, ajaxurl, wp_all_export_security) {
 
+        $(document).ready(function () {
+            $('.test').on('click', function () {
+
+                var addon = 'wooco';
+                openUpgradeNotice(addon, $(this), '<?php echo PMXE_ROOT_URL; ?>/static/img/preloader.gif');
+            });
+        });
+    })(jQuery, ajaxurl, wp_all_export_security);
+</script>
+<!-- END TO DO -->
+<a class="test">Test</a>
 <h2></h2> <!-- Do not remove -->
 
 <script type="text/javascript">

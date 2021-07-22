@@ -51,6 +51,8 @@ if ( ! class_exists('XmlExportEngine') ){
 		private $_existing_meta_keys = array();
 		private $_existing_taxonomies = array();
 
+		private static $addons_service = false;
+
 		private $init_fields = array(			
 			array(
 				'label' => 'id',
@@ -1224,6 +1226,15 @@ if ( ! class_exists('XmlExportEngine') ){
 			}
 
 			return $fieldName;
+		}
+
+		public static function get_addons_service()
+		{
+			if(!self::$addons_service) {
+				self::$addons_service = new Wpae\App\Service\Addons\AddonService();
+			}
+
+			return self::$addons_service;
 		}
 	}
 
