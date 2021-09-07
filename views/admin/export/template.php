@@ -32,8 +32,8 @@
 <table class="wpallexport-layout wpallexport-export-template">
 	<tr>
 		<td class="left">		
-            
-            <?php do_action('pmxe_template_header', $this->isWizard, $post); ?>
+
+			<?php do_action('pmxe_template_header', $this->isWizard, $post); ?>
 
 			<?php if ($this->errors->get_error_codes()): ?>
 				<?php $this->error(); ?>
@@ -108,7 +108,7 @@
 												elseif ($this->isWizard)
 												{
 													$new_export = true;
-													if ( empty($post['cpt']) and ! XmlExportWooCommerceOrder::$is_active and ($addons->isUserAddonActive() && ! XmlExportUser::$is_active) and ! XmlExportComment::$is_active ){
+													if ( empty($post['cpt']) and $addons->isWooCommerceAddonActive() and ! XmlExportWooCommerceOrder::$is_active and ($addons->isUserAddonActive() and ! XmlExportUser::$is_active) and ! XmlExportComment::$is_active ){
 														$init_fields[] = 
 															array(
 																'label' => 'post_type',
@@ -160,7 +160,7 @@
 								</div>
 
 								<!-- Warning Messages -->
-								<?php if ( ! XmlExportWooCommerceOrder::$is_active && ! XmlExportComment::$is_active && ! XmlExportTaxonomy::$is_active ) : ?>
+								<?php if ( $addons->isWooCommerceAddonActive() && ! XmlExportWooCommerceOrder::$is_active && ! XmlExportComment::$is_active && ! XmlExportTaxonomy::$is_active ) : ?>
 								<div class="wp-all-export-warning" <?php if ( empty($post['ids']) or count($post['ids']) > 1 ) echo 'style="display:none;"'; ?>>
 									<p></p>
 									<input type="hidden" id="warning_template" value="<?php _e("Warning: without %s you won't be able to re-import this data back to this site using WP All Import.", "wp_all_export_plugin"); ?>"/>
@@ -168,11 +168,11 @@
 								</div>
 								<?php endif; ?>
 
-								<?php if ( XmlExportWooCommerce::$is_active ) : ?>
+								<?php if ( $addons->isWooCommerceAddonActive() && XmlExportWooCommerce::$is_active ) : ?>
 								<input type="hidden" id="is_product_export" value="1"/>													
 								<?php endif; ?>
 
-								<?php if ( empty($post['cpt']) and ! XmlExportWooCommerceOrder::$is_active and ( $addons->isUserAddonActive() && ! XmlExportUser::$is_active) and ! XmlExportComment::$is_active and ! XmlExportTaxonomy::$is_active ) : ?>
+								<?php if ( empty($post['cpt']) and ! ($addons->isWooCommerceAddonActive() && XmlExportWooCommerceOrder::$is_active) and ! ($addons->isUserAddonActive() && XmlExportUser::$is_active) and ! XmlExportComment::$is_active and ! XmlExportTaxonomy::$is_active ) : ?>
 								<input type="hidden" id="is_wp_query" value="1"/>								
 								<?php endif; ?>
 																									
@@ -296,7 +296,7 @@
 											<p><?php _e("You will not be able to reimport data to the product variations, and you will not be able to import these products to another site.", 'wp_all_export_plugin'); ?></p>
 										</div>
 										<!-- Display each product in its own row -->
-										<?php if ( XmlExportWooCommerceOrder::$is_active ): ?>
+										<?php if ( ($addons->isWooCommerceAddonActive() && XmlExportWooCommerceOrder::$is_active) ): ?>
 											<div class="input" style="float: left; margin-top: 15px; margin-left:20px;" id="woo_commerce_order">
 												<input type="hidden" name="order_item_per_row" value="0"/>
 												<input type="checkbox" id="order_item_per_row" name="order_item_per_row" value="1" <?php if ($post['order_item_per_row']):?>checked="checked"<?php endif; ?> class="switcher"/>

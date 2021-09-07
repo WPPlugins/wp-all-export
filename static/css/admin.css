@@ -161,6 +161,22 @@
 	font-size: 1.3em !important;
 	margin-bottom: 0;
 }
+
+.wpallexport-plugin .wpallexport-free-edition-notice.wpallexport-user-export-notice p,
+.wpallexport-plugin .wpallexport-free-edition-notice.wpallexport-shop_customer-export-notice p,
+.wpallexport-plugin .wpallexport-free-edition-notice.wpallexport-shop_order-export-notice p,
+.wpallexport-plugin .wpallexport-free-edition-notice.wpallexport-shop_coupon-export-notice p,
+.wpallexport-plugin .wpallexport-free-edition-notice.wpallexport-shop_review-export-notice p,
+.wpallexport-plugin .wpallexport-free-edition-notice.wpallexport-comments-export-notice p,
+.wpallexport-plugin .wpallexport-free-edition-notice.wpallexport-taxonomies-export-notice p,
+.wpallexport-plugin .wpallexport-free-edition-notice.wpallexport-product-export-notice p
+
+{
+	margin-bottom: 1em;
+	margin-top: 0;
+}
+
+
 .wpallexport-plugin .upgrade_link{
 	color: #000 !important;
 	font-size: 1.3em;
@@ -168,8 +184,13 @@
 }
 .wpallexport-plugin .wpallexport-user-export-notice,
 .wpallexport-plugin .wpallexport-shop_customer-export-notice,
+.wpallexport-plugin .wpallexport-shop_review-export-notice,
+.wpallexport-plugin .wpallexport-shop_order-export-notice,
+.wpallexport-plugin .wpallexport-shop_coupon-export-notice,
+.wpallexport-plugin .wpallexport-reviews-export-notice,
 .wpallexport-plugin .wpallexport-comments-export-notice,
-.wpallexport-plugin .wpallexport-taxonomies-export-notice{
+.wpallexport-plugin .wpallexport-taxonomies-export-notice,
+.wpallexport-plugin .wpallexport-product-export-notice {
 	padding: 20px;
 	display: none;
 	width: 558px;
@@ -1177,14 +1198,14 @@ a.wpallexport-import-to-format span.wpallexport-import-to-title {
 .wpallexport-plugin .right fieldset{
 	padding: 15px;
 }
-	.wpallexport-plugin .right fieldset input{
-		max-width:none;
-		padding:6px;
-		margin:0px
-	}
-	.wpallexport-plugin .right a{
-		text-decoration: underline;
-	}
+.wpallexport-plugin .right fieldset input{
+	max-width:none;
+	padding:6px;
+	margin:0px
+}
+.wpallexport-plugin .right a{
+	text-decoration: underline;
+}
 .wpallexport-plugin fieldset legend{
 	padding: 0px 5px;
 	font-weight: bold;
