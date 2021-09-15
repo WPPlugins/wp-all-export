@@ -161,7 +161,7 @@ $columns = apply_filters('pmxe_manage_imports_columns', $columns);
 							case 'name':
 								?>
 								<td style="min-width: 325px;">
-									<strong><?php echo $item['friendly_name']; ?></strong> <br>									
+									<strong><?php echo wp_all_export_clear_xss($item['friendly_name']); ?></strong> <br>
 									<div class="row-actions">										
 										<span class="edit"><a class="edit" href="<?php echo esc_url(add_query_arg(array('id' => $item['id'], 'action' => 'template'), $this->baseUrl)) ?>"><?php _e('Edit Export', 'wp_all_export_plugin') ?></a></span> |
 										<span class="edit"><a class="edit" href="<?php echo esc_url(add_query_arg(array('id' => $item['id'], 'action' => 'options'), $this->baseUrl)) ?>"><?php _e('Export Settings', 'wp_all_export_plugin') ?></a></span> |										

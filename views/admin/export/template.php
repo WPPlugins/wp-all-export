@@ -534,7 +534,7 @@
 									// When creating a new export you should be able to select existing saved export templates that were created for the same post type.						
 									if ( $t->options['cpt'] != $post['cpt'] ) continue;
 								?>
-								<option value="<?php echo $t->id ?>"><?php echo $t->name ?></option>
+								<option value="<?php echo $t->id ?>"><?php echo wp_all_export_clear_xss($t->name); ?></option>
 							<?php endforeach ?>
 						</select>
 					</div>
