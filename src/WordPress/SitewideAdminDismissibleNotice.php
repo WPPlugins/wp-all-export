@@ -44,10 +44,12 @@ class SitewideAdminDismissibleNotice extends AdminNotice
                 });
             });
         </script>
-        <div class="<?php echo $this->getType();?>" style="position: relative;"><p>
-                <?php echo $this->message; ?>
+        <div class="<?php echo esc_attr($this->getType());?>" style="position: relative;"><p>
+                <?php
+                    echo wp_kses_post($this->message);
+                ?>
             </p>
-            <button class="notice-dismiss wpae-general-notice-dismiss" type="button" data-noticeId="<?php echo $this->noticeId; ?>"><span class="screen-reader-text">Dismiss this notice.</span></button>
+            <button class="notice-dismiss wpae-general-notice-dismiss" type="button" data-noticeId="<?php echo esc_attr($this->noticeId); ?>"><span class="screen-reader-text">Dismiss this notice.</span></button>
         </div>
         <?php
     }

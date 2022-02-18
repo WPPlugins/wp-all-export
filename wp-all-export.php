@@ -3,7 +3,7 @@
 Plugin Name: WP All Export
 Plugin URI: http://www.wpallimport.com/upgrade-to-wp-all-export-pro/?utm_source=export-plugin-free&utm_medium=wp-plugins-page&utm_campaign=upgrade-to-pro
 Description: Export any post type to a CSV or XML file. Edit the exported data, and then re-import it later using WP All Import.
-Version: 1.3.2
+Version: 1.3.3
 Author: Soflyy
 */
 
@@ -37,7 +37,7 @@ if ( class_exists('PMXE_Plugin') and PMXE_EDITION == "paid"){
 		?>
 		<div class="error">
 			<p>
-			<?php printf(__('Please de-activate and remove the free version of the WP All Export before activating the paid version.', 'wp_all_export_plugin')); ?>			
+			<?php printf(esc_html__('Please de-activate and remove the free version of the WP All Export before activating the paid version.', 'wp_all_export_plugin')); ?>
 			</p>
 		</div>
 		<?php				
@@ -59,7 +59,7 @@ else {
 	 */
 	define('PMXE_PREFIX', 'pmxe_');
 
-	define('PMXE_VERSION', '1.3.2');
+	define('PMXE_VERSION', '1.3.3');
 
     define('PMXE_ASSETS_VERSION', '-1.0.2');
 
@@ -239,7 +239,7 @@ else {
             // register admin page pre-dispatcher
             add_action('admin_init', array($this, 'adminInit'), 11);
             add_action('admin_init', array($this, 'fix_db_schema'), 10);
-            add_action('init', array($this, 'init'));
+            add_action('init', array($this, 'init'), 10);
 
         }
 
@@ -399,11 +399,11 @@ else {
 			}
 
             if ( ! is_dir($uploads['basedir'] . DIRECTORY_SEPARATOR . WP_ALL_EXPORT_UPLOADS_BASE_DIRECTORY) or ! is_writable($uploads['basedir'] . DIRECTORY_SEPARATOR . WP_ALL_EXPORT_UPLOADS_BASE_DIRECTORY)) {
-                $this->showNoticeAndDisablePlugin(sprintf(__('Uploads folder %s must be writable', 'wp_all_export_plugin'), $uploads['basedir'] . DIRECTORY_SEPARATOR . WP_ALL_EXPORT_UPLOADS_BASE_DIRECTORY));
+                $this->showNoticeAndDisablePlugin(sprintf(esc_html__('Uploads folder %s must be writable', 'wp_all_export_plugin'), $uploads['basedir'] . DIRECTORY_SEPARATOR . WP_ALL_EXPORT_UPLOADS_BASE_DIRECTORY));
             }
 
             if ( ! is_dir($uploads['basedir'] . DIRECTORY_SEPARATOR . self::UPLOADS_DIRECTORY) or ! is_writable($uploads['basedir'] . DIRECTORY_SEPARATOR . self::UPLOADS_DIRECTORY)) {
-                $this->showNoticeAndDisablePlugin(sprintf(__('Uploads folder %s must be writable', 'wp_all_export_plugin'), $uploads['basedir'] . DIRECTORY_SEPARATOR . self::UPLOADS_DIRECTORY));
+                $this->showNoticeAndDisablePlugin(sprintf(esc_html__('Uploads folder %s must be writable', 'wp_all_export_plugin'), $uploads['basedir'] . DIRECTORY_SEPARATOR . self::UPLOADS_DIRECTORY));
             }
 
             if (!$addons_not_included && $this->addons->userExportsExistAndAddonNotInstalled() && current_user_can('manage_options')) {
@@ -569,6 +569,7 @@ else {
 			if ('' === $page) {				
 				if ( ! is_null(self::$buffer)) {
 					echo '<div class="wrap">';
+					// Contents are sanitized at a lower level
 					echo self::$buffer;
 					do_action('wpallexport_action_after');
 					echo '</div>';
@@ -961,8 +962,10 @@ else {
                 'scheduling_run_on' => 'weekly',
                 'scheduling_monthly_day' => '',
                 'scheduling_times' => array(),
-                'scheduling_timezone' => 'UTC'
-			);
+                'scheduling_timezone' => 'UTC',
+                'sub_post_type_to_export' => ''
+
+            );
 		}		
 
 		public static function is_ajax(){

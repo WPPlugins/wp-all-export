@@ -61,7 +61,9 @@
 
 		$('input[name=export_to]').val('csv');
 
-		if ($('#export_to_sheet').val() !== 'csv') {
+        var isWooCommerceOrder = vm.isWoocommerceOrderExport();
+
+        if ($('#export_to_sheet').val() !== 'csv') {
 			if (isWooCommerceOrder || vm.isProductVariationsExport()) {
 				$('.csv_delimiter').hide();
 				$('.export_to_csv').show();
@@ -577,14 +579,19 @@
 
 	var filtering = function(postType){
 
-		var is_preload = $('.wpallexport-preload-post-data').val();
+        // Allow add-ons to disable filters
+        if(window.wpaeFiltersDisabled) {
+            return false;
+        }
+
+        var is_preload = $('.wpallexport-preload-post-data').val();
 		var filter_rules_hierarhy = parseInt(is_preload) ? $('input[name=filter_rules_hierarhy]').val() : '';
 
 		$('.wpallexport-preload-post-data').val(0);
 
 		var request = {
 			action: 'wpae_filtering',
-			data: {'cpt' : postType, 'export_type' : 'specific', 'filter_rules_hierarhy' : filter_rules_hierarhy, 'product_matching_mode' : 'strict', 'taxonomy_to_export' : $('input[name=taxonomy_to_export]').val()},
+			data: {'cpt' : postType, 'export_type' : 'specific', 'filter_rules_hierarhy' : filter_rules_hierarhy, 'product_matching_mode' : 'strict', 'taxonomy_to_export' : $('input[name=taxonomy_to_export]').val(), 'sub_post_type_to_export' : $('input[name=sub_post_type_to_export]').val()},
 			security: wp_all_export_security
 	    };
 
@@ -637,6 +644,8 @@
 
 	};
 
+    window.wpae_filtering = filtering;
+
 	var liveFiltering = function(first_load, after_filtering){
 
 		// serialize filters
@@ -672,7 +681,8 @@
 				'export_only_modified_stuff' : $export_only_modified_stuff,
 				'export_type' : $('input[name=export_type]').val(),
 				'taxonomy_to_export' : $('input[name=taxonomy_to_export]').val(),
-				'wpml_lang' : $('input[name=wpml_lang]').val(),
+                'sub_post_type_to_export' : $('input[name=sub_post_type_to_export]').val(),
+                'wpml_lang' : $('input[name=wpml_lang]').val(),
 				'export_variations' : $('#export_variations').val()
 			},
 			security: wp_all_export_security
@@ -890,7 +900,18 @@
 
 		$('.wpallexport-import-from.selected').click();
 
-		$('#file_selector').ddslick({
+        window.wpaeFiltersDisabled = false;
+
+        window.wpaeDisableFiltering = function() {
+            window.wpaeFiltersDisabled = true;
+        };
+
+        window.wpaeEnableFiltering = function() {
+            window.wpaeFiltersDisabled = false;
+        };
+
+
+        $('#file_selector').ddslick({
 			width: 600,
 			onSelected: function(selectedData){
 
@@ -912,8 +933,9 @@
 					});
 
 					$('.wpallexport-choose-file').find('input[name=cpt]').val(postType);
+                    $('.wpallexport-choose-file').find('input[name=cpt]').trigger("change");
 
-					if (postType == 'taxonomies'){
+                    if (postType == 'taxonomies'){
 						$('.taxonomy_to_export_wrapper').slideDown();
 						if ($('input[name=taxonomy_to_export]').val() != ''){
 							filtering(postType);
@@ -2197,13 +2219,16 @@
 				$('.wpallexport-csv-advanced-options').css('display', 'none');
 				$('.wpallexport-xml-advanced-options').css('display', 'block');
 				var $xml_export_format = $('.xml_template_type').val();
+
 				if ( $xml_export_format == 'custom' || $xml_export_format == 'XmlGoogleMerchants'){
 					$('.wpallexport-submit-template').attr('disabled', 'disabled');
 
 					if ( $xml_export_format == 'custom') {
 						$('.custom_xml_upgrade_notice.wpallexport-custom-xml-template').show();
 					} else if ($xml_export_format == 'XmlGoogleMerchants') {
-						$('.custom_xml_upgrade_notice.wpallexport-google-merchants-template').show();
+						setTimeout(function(){
+							$('.custom_xml_upgrade_notice.wpallexport-google-merchants-template').show();
+                        });
 					}
 
 					$('.wpallexport-submit-buttons').hide();
@@ -2696,30 +2721,6 @@
 		}
 
 	});
-
-	var $el = $('#available_data');
-	if($el) {
-		if($el.offset()) {
-
-
-			var originalOffset = $el.offset().top - 50;
-			var elementWidth = $el.width();
-
-			$el.css('width', elementWidth);
-
-			$(window).scroll(function (e) {
-
-				var isPositionFixed = ($el.css('position') == 'fixed');
-				if ($(this).scrollTop() > originalOffset && !isPositionFixed) {
-					$('#available_data').css({'position': 'fixed', 'top': '50px'});
-				}
-				if ($(this).scrollTop() < originalOffset && isPositionFixed) {
-					$('#available_data').css({'position': 'static', 'top': '50px'});
-				}
-			});
-		}
-	}
-
 
 	window.openSchedulingDialog = function(itemId, element, preloaderSrc) {
 		$('.wpallexport-overlay').show();

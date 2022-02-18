@@ -113,6 +113,10 @@ final class PMXE_Wpallimport
 
 		$custom_type = (empty($exportOptions['cpt'])) ? 'post' : $exportOptions['cpt'][0];
 
+        if(XmlExportEngine::$is_custom_addon_export) {
+            $custom_type = 'gf_entries';
+        }
+
 		// Do not create an import template for WooCommerce Refunds
 		if ( $export->options['export_to'] == 'xml' && in_array($export->options['xml_template_type'], array('custom', 'XmlGoogleMerchants')) )  return false;
 
@@ -160,7 +164,19 @@ final class PMXE_Wpallimport
 				'update_categories_logic' => 'only',
 				'taxonomies_list' => '',
 				'export_id' => $export->id
-			);					
+			);
+
+
+            if(XmlExportEngine::$is_custom_addon_export) {
+
+                $gf_addon = \GF_Export_Add_On::get_instance();
+                $sub_post_type = $gf_addon->add_on->get_sub_post_type();
+
+                if(class_exists('GFAPI')) {
+                    $form = GFAPI::get_form($sub_post_type);
+                    self::$templateOptions['gravity_form_title'] = $form['title'];
+                }
+            }
 
 			if ( in_array('product', $exportOptions['cpt']) )
 			{				
@@ -543,6 +559,10 @@ final class PMXE_Wpallimport
 					XmlExportCpt::prepare_import_template( $options, self::$templateOptions, $cf_list, $attr_list, $taxs_list, $element_name, $ID);
 					
 					XmlExportMediaGallery::prepare_import_template( $options, self::$templateOptions, $element_name, $ID);
+
+                    if(XmlExportEngine::$is_custom_addon_export) {
+                        XmlExportCustomRecord::prepare_import_template($options, self::$templateOptions, $element_name, $ID);
+                    }
 
 					if($addons->isUserAddonActive()) {
                         XmlExportUser::prepare_import_template($options, self::$templateOptions, $element_name, $ID);

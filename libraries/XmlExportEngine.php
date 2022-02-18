@@ -40,8 +40,9 @@ if ( ! class_exists('XmlExportEngine') ){
 		public static $user_export = false;
 		public static $comment_export;
 		public static $taxonomy_export;
+        public static $custom_record_export;
 
-		public static $is_preview = false;
+        public static $is_preview = false;
 
         public static $implode = ',';
 
@@ -213,7 +214,8 @@ if ( ! class_exists('XmlExportEngine') ){
 		public static $is_user_export    = false;	
 		public static $is_comment_export = false;
 		public static $is_taxonomy_export = false;
-		public static $post_types    = array();	
+        public static $is_custom_addon_export = false;
+        public static $post_types    = array();
 		public static $exportOptions = array();
 		public static $exportQuery;
 		public static $exportID     = false;
@@ -392,6 +394,11 @@ if ( ! class_exists('XmlExportEngine') ){
 
 				self::$is_taxonomy_export = ( in_array('taxonomies', self::$post_types) ) ? true : false;
 
+                if(count(self::$post_types) === 1) {
+                    if(strpos(self::$post_types[0], 'custom_') === 0 ) {
+                        self::$is_custom_addon_export = true;
+                    }
+                }
 			}	
 			else
 			{				
@@ -446,6 +453,8 @@ if ( ! class_exists('XmlExportEngine') ){
 
 			self::$comment_export    = new XmlExportComment();
 			self::$taxonomy_export   = new XmlExportTaxonomy();
+            self::$custom_record_export = new XmlExportCustomRecord();
+
             do_action('pmxe_init_addons');
         }
 
@@ -732,7 +741,7 @@ if ( ! class_exists('XmlExportEngine') ){
 
 				if ( ! empty($this->available_data[$section['content']]) or ! empty($section['additional']) ):
 				?>										
-				<p class="wpae-available-fields-group"><?php echo $section['title']; ?><span class="wpae-expander">+</span></p>
+				<p class="wpae-available-fields-group"><?php echo esc_html($section['title']); ?><span class="wpae-expander">+</span></p>
 				<div class="wpae-custom-field">
                     <?php
                     if($slug == 'cf' && XmlExportEngine::$is_user_export) {
@@ -758,10 +767,10 @@ if ( ! class_exists('XmlExportEngine') ){
                     ?>
 					<ul>
 						<?php if ( ! empty($this->available_data[$section['content']]) ): ?>
-						<li class="<?php echo $elementClass; ?>">
+						<li class="<?php echo esc_attr($elementClass); ?>">
 							<div class="default_column" rel="">
-								<label class="wpallexport-element-label"><?php echo __("All", "wp_all_export_plugin") . ' ' . $section['title']; ?></label>															
-								<input type="hidden" name="rules[]" value="pmxe_<?php echo $slug; ?>"/>															
+								<label class="wpallexport-element-label"><?php esc_html_e("All", "wp_all_export_plugin") . ' ' . esc_html($section['title']); ?></label>
+								<input type="hidden" name="rules[]" value="<?php echo esc_attr("pmxe_" . $slug); ?>"/>
 							</div>
 						</li>
 						<?php					
@@ -775,18 +784,18 @@ if ( ! class_exists('XmlExportEngine') ){
 							$is_auto_field = ( ! empty($field['auto']) or self::$is_auto_generate_enabled and ('specific' != $this->post['export_type'] or 'specific' == $this->post['export_type'] and (! in_array(self::$post_types[0], array('product')) || !\class_exists('WooCommerce'))));
 
 							?>
-							<li class="pmxe_<?php echo $slug; ?> <?php if ( $is_auto_field ) echo 'wp_all_export_auto_generate';?> <?php echo $elementClass;?>">
+							<li class="pmxe_<?php echo $slug; ?> <?php if ( $is_auto_field ) echo 'wp_all_export_auto_generate';?> <?php echo esc_attr($elementClass);?>">
 								<div class="custom_column" rel="<?php echo ($i + 1);?>">															
-									<label class="wpallexport-xml-element"><?php echo (is_array($field)) ? $field['name'] : $field; ?></label>
+									<label class="wpallexport-xml-element"><?php echo esc_html(is_array($field) ? $field['name'] : $field); ?></label>
 									<input type="hidden" name="ids[]" value="1"/>
-									<input type="hidden" name="cc_label[]" value="<?php echo (is_array($field)) ? $field['label'] : $field; ?>"/>										
+									<input type="hidden" name="cc_label[]" value="<?php echo esc_html(is_array($field) ? $field['label'] : $field); ?>"/>
 									<input type="hidden" name="cc_php[]" value="0"/>										
 									<input type="hidden" name="cc_code[]" value=""/>
 									<input type="hidden" name="cc_sql[]" value="0"/>
 									<input type="hidden" name="cc_options[]" value="0"/>										
-									<input type="hidden" name="cc_type[]"  value="<?php echo (is_array($field)) ? $field['type'] : $slug; ?>"/>										
-									<input type="hidden" name="cc_value[]" value="<?php echo (is_array($field)) ? $field['label'] : $field; ?>"/>
-									<input type="hidden" name="cc_name[]"  value="<?php echo (is_array($field)) ? $field['name'] : $field;?>"/>
+									<input type="hidden" name="cc_type[]"  value="<?php echo esc_html(is_array($field) ? $field['type'] : $slug); ?>"/>
+									<input type="hidden" name="cc_value[]" value="<?php echo esc_html(is_array($field) ? $field['label'] : $field); ?>"/>
+									<input type="hidden" name="cc_name[]"  value="<?php echo esc_html(is_array($field) ? $field['name'] : $field); ?>"/>
 									<input type="hidden" name="cc_settings[]"  value="0"/>
 								</div>
 							</li>
@@ -802,7 +811,7 @@ if ( ! class_exists('XmlExportEngine') ){
 
                                 ?>
                                 <li class="available_sub_section">
-                                    <p class="wpae-available-fields-group"><?php echo $sub_section['title']; ?><span
+                                    <p class="wpae-available-fields-group"><?php echo esc_html($sub_section['title']); ?><span
                                                 class="wpae-expander">+</span></p>
                                     <div class="wpae-custom-field">
                                         <?php
@@ -815,9 +824,9 @@ if ( ! class_exists('XmlExportEngine') ){
                                         <ul>
                                             <li>
                                                 <div class="default_column" rel="">
-                                                    <label class="wpallexport-element-label"><?php echo __("All", "wp_all_export_plugin") . ' ' . $sub_section['title']; ?></label>
+                                                    <label class="wpallexport-element-label"><?php echo __("All", "wp_all_export_plugin") . ' ' . esc_html($sub_section['title']); ?></label>
                                                     <input type="hidden" name="rules[]"
-                                                           value="pmxe_<?php echo $slug; ?>_<?php echo $sub_slug; ?>"/>
+                                                           value="<?php echo esc_attr("pmxe_" . $slug . "_" . $sub_slug); ?>"/>
                                                 </div>
                                             </li>
                                             <?php
@@ -825,23 +834,23 @@ if ( ! class_exists('XmlExportEngine') ){
                                                 $is_auto_field = empty($field['auto']) ? false : true;
                                                 $field_options = (in_array($sub_slug, array('images', 'attachments'))) ? esc_attr('{"is_export_featured":true,"is_export_attached":true,"image_separator":"|"}') : '0';
                                                 ?>
-                                                <li class="pmxe_<?php echo $slug; ?>_<?php echo $sub_slug; ?> <?php if ($is_auto_field) echo 'wp_all_export_auto_generate'; ?>">
+                                                <li class="<?php echo esc_attr("pmxe_" . $slug . "_" . $sub_slug); ?> <?php if ($is_auto_field) echo 'wp_all_export_auto_generate'; ?>">
                                                     <div class="custom_column" rel="<?php echo($i + 1); ?>">
-                                                        <label class="wpallexport-xml-element"><?php echo (is_array($field)) ? XmlExportEngine::sanitizeFieldName($field['name']) : $field; ?></label>
+                                                        <label class="wpallexport-xml-element"><?php echo (is_array($field)) ? esc_html(XmlExportEngine::sanitizeFieldName($field['name'])) : esc_html($field); ?></label>
                                                         <input type="hidden" name="ids[]" value="1"/>
                                                         <input type="hidden" name="cc_label[]"
-                                                               value="<?php echo (is_array($field)) ? $field['label'] : $field; ?>"/>
+                                                               value="<?php echo (is_array($field)) ? esc_attr($field['label']) : esc_attr($field); ?>"/>
                                                         <input type="hidden" name="cc_php[]" value="0"/>
                                                         <input type="hidden" name="cc_code[]" value="0"/>
                                                         <input type="hidden" name="cc_sql[]" value="0"/>
                                                         <input type="hidden" name="cc_options[]"
-                                                               value="<?php echo $field_options; ?>"/>
+                                                               value="<?php echo esc_attr($field_options); ?>"/>
                                                         <input type="hidden" name="cc_type[]"
-                                                               value="<?php echo (is_array($field)) ? $field['type'] : $sub_slug; ?>"/>
+                                                               value="<?php echo (is_array($field)) ? esc_attr($field['type']) : esc_attr($sub_slug); ?>"/>
                                                         <input type="hidden" name="cc_value[]"
-                                                               value="<?php echo (is_array($field)) ? $field['label'] : $field; ?>"/>
+                                                               value="<?php echo (is_array($field)) ? esc_attr($field['label']) : esc_attr($field); ?>"/>
                                                         <input type="hidden" name="cc_name[]"
-                                                               value="<?php echo (is_array($field)) ? XmlExportEngine::sanitizeFieldName($field['name']) : $field; ?>"/>
+                                                               value="<?php echo (is_array($field)) ? esc_attr(XmlExportEngine::sanitizeFieldName($field['name'])) : esc_attr($field); ?>"/>
                                                         <input type="hidden" name="cc_settings[]" value=""/>
                                                     </div>
                                                 </li>
@@ -902,6 +911,15 @@ if ( ! class_exists('XmlExportEngine') ){
                 self::$woo_order_export->render_filters();
             }
 
+            if(self::$is_custom_addon_export) {
+                if(class_exists('GF_Export_Add_On')) {
+                    $addon = GF_Export_Add_On::get_instance();
+                    $addon->render_filters();
+                    unset($available_sections);
+                }
+
+            }
+            
 			if ( ! empty($available_sections) )
 			{
 				$exclude = array('wpml_lang', 'wpml_trid');
@@ -911,7 +929,7 @@ if ( ! class_exists('XmlExportEngine') ){
 					if ( ! empty($section['content']) and ! empty($this->available_data[$section['content']]) or ! empty($section['fields'])): 
 					?>	
 
-					<optgroup label="<?php echo $section['title']; ?>">
+					<optgroup label="<?php echo esc_attr($section['title']); ?>">
 					
 						<?php if ( ! empty($section['content']) && ! empty($this->available_data[$section['content']]) ): ?>
 						
@@ -931,19 +949,19 @@ if ( ! class_exists('XmlExportEngine') ){
 										$exclude_fields = array('attributes');
 										if ( ! in_array($field_label, $exclude_fields)):											
 										?>
-										<option value="<?php echo 'cf_' . $field_label; ?>"><?php echo $field_name; ?></option>
+										<option value="<?php echo esc_attr('cf_' . $field_label); ?>"><?php echo esc_html($field_name); ?></option>
 										<?php
 										endif;
 										break;
 									case 'cf':									
 										?>
-										<option value="<?php echo 'cf_' . $field_label; ?>"><?php echo $field_name; ?></option>							
+										<option value="<?php echo esc_attr('cf_' . $field_label); ?>"><?php echo esc_html($field_name); ?></option>
 										<?php
 										break;
 									case 'cats':
 									case 'attr':
 										?>
-										<option value="<?php echo 'tx_' . $field_label; ?>"><?php echo $field_name; ?></option>							
+										<option value="<?php echo esc_attr('tx_' . $field_label); ?>"><?php echo esc_html($field_name); ?></option>
 										<?php
 										break;
 									default:		
@@ -957,7 +975,7 @@ if ( ! class_exists('XmlExportEngine') ){
 													break;
 												case 'user_nicename':
 													?>
-													<option value="user_role"><?php _e('User Role', 'wp_all_export_plugin'); ?></option>
+													<option value="user_role"><?php esc_html_e('User Role', 'wp_all_export_plugin'); ?></option>
 													<?php
 													break;																							
 											}
@@ -1002,7 +1020,7 @@ if ( ! class_exists('XmlExportEngine') ){
 											}
 										}									
 										?>
-										<option value="<?php echo  $field_label; ?>"><?php echo $field_name; ?></option>
+										<option value="<?php echo esc_attr($field_label); ?>"><?php echo esc_html($field_name); ?></option>
 										<?php										
 										break;
 								}
@@ -1016,7 +1034,7 @@ if ( ! class_exists('XmlExportEngine') ){
 
 							<?php foreach ($section['fields'] as $key => $title) : ?>
 								
-								<option value="<?php echo  $key; ?>"><?php echo $title; ?></option>
+								<option value="<?php echo esc_attr($key); ?>"><?php echo esc_html($title); ?></option>
 
 							<?php endforeach; ?>
 
@@ -1034,19 +1052,19 @@ if ( ! class_exists('XmlExportEngine') ){
 						{
 							if ( $sub_slug == 'attributes' ) {
 								?>
-								<optgroup label="<?php echo $sub_section['title']; ?>">
+								<optgroup label="<?php echo esc_attr($sub_section['title']); ?>">
 									<?php 
 									foreach ($sub_section['meta'] as $field) :
 										if ( isset( $field['type'] ) ) {
 											switch ( $field['type'] ) {
 												case 'attr':
 													?>
-                                                    <option value="<?php echo 'tx_' . $field['label']; ?>"><?php echo $field['name']; ?></option>
+                                                    <option value="<?php echo esc_attr('tx_' . $field['label']); ?>"><?php echo esc_html($field['name']); ?></option>
 													<?php
 													break;
 												case 'cf':
 													?>
-                                                    <option value="<?php echo 'cf_' . $field['label']; ?>"><?php echo $field['name']; ?></option>
+                                                    <option value="<?php echo esc_attr('cf_' . $field['label']); ?>"><?php echo esc_html($field['name']); ?></option>
 													<?php
 													break;
 												default:
@@ -1099,7 +1117,7 @@ if ( ! class_exists('XmlExportEngine') ){
 
                         if ( ! empty($this->available_data[$section['content']]) or ! empty($section['additional']) ):
 						?>			
-						<optgroup label="<?php echo $section['title']; ?>">
+						<optgroup label="<?php echo esc_attr($section['title']); ?>">
 						
 							<?php
 							if ( ! empty($this->available_data[$section['content']]) )
@@ -1118,10 +1136,10 @@ if ( ! class_exists('XmlExportEngine') ){
                                     }
 									?>
 									<option 
-										value="<?php echo $field_type;?>"
-										label="<?php echo $field_label;?>"
-                                        <?php echo $elementDisabled; ?>
-										options="<?php echo $field_options; ?>"><?php echo $field_name;?></option>
+										value="<?php echo esc_attr($field_type);?>"
+										label="<?php echo esc_attr($field_label);?>"
+                                        <?php echo esc_html($elementDisabled); ?>
+										options="<?php echo esc_attr($field_options); ?>"><?php echo esc_html($field_name);?></option>
 									<?php								
 								}
 							}
@@ -1136,7 +1154,7 @@ if ( ! class_exists('XmlExportEngine') ){
 								foreach ($section['additional'] as $sub_slug => $sub_section) 
 								{
 									?>
-									<optgroup label="<?php echo $sub_section['title']; ?>">
+									<optgroup label="<?php echo esc_attr($sub_section['title']); ?>">
 									
 										<?php
 										foreach ($sub_section['meta'] as $field) 
@@ -1147,9 +1165,9 @@ if ( ! class_exists('XmlExportEngine') ){
 											$field_options = empty($field['options']) ? '{"is_export_featured":true,"is_export_attached":true,"image_separator":"|"}' : $field['options'];
 											?>
 											<option 
-												value="<?php echo $field_type;?>" 
-												label="<?php echo $field_label;?>" 											
-												options="<?php echo $field_options; ?>"><?php echo $field_name;?></option>
+												value="<?php echo esc_attr($field_type);?>"
+												label="<?php echo esc_attr($field_label);?>"
+												options="<?php echo esc_attr($field_options); ?>"><?php echo esc_html($field_name);?></option>
 											<?php										
 										}	
 										?>
@@ -1170,7 +1188,7 @@ if ( ! class_exists('XmlExportEngine') ){
 
 					?>
 					<optgroup label="Advanced">
-						<option value="sql" label="sql"><?php _e("SQL Query", "wp_all_export_plugin"); ?></option>					
+						<option value="sql" label="sql"><?php esc_html_e("SQL Query", "wp_all_export_plugin"); ?></option>
 					</optgroup>
 				</select>		
 				<?php

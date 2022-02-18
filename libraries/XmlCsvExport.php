@@ -78,6 +78,15 @@ final Class XmlCsvExport
                 if (!$preview) do_action('pmxe_exported_post', $term->term_id, XmlExportEngine::$exportRecord);
             }
         }
+        elseif (XmlExportEngine::$is_custom_addon_export) {
+
+            foreach (XmlExportEngine::$exportQuery->results as $record) {
+
+                $articles[] = XmlExportCustomRecord::prepare_data($record, XmlExportEngine::$exportOptions, false, $acfs, XmlExportEngine::$implode, $preview);
+                $articles = apply_filters('wp_all_export_csv_rows', $articles, XmlExportEngine::$exportOptions, XmlExportEngine::$exportID);
+                if (!$preview) do_action('pmxe_exported_post', $record->id, XmlExportEngine::$exportRecord);
+            }
+        }
 		else  { // exporting custom post types
 			while ( XmlExportEngine::$exportQuery->have_posts() ) {
                 XmlExportEngine::$exportQuery->the_post();
@@ -268,6 +277,38 @@ final Class XmlCsvExport
 
             }
 
+        }
+        elseif (XmlExportEngine::$is_custom_addon_export) {
+
+            foreach (XmlExportEngine::$exportQuery->results as $record) {
+
+                $is_export_record = apply_filters('wp_all_export_xml_rows', true, $record, XmlExportEngine::$exportOptions, XmlExportEngine::$exportID);
+
+                if (!$is_export_record) continue;
+
+                if (!$is_custom_xml) {
+                    // add additional information before each node
+                    self::before_xml_node($xmlWriter, $record->id);
+                    $xmlWriter->startElement(self::$node_xml_tag);
+
+                    XmlExportCustomRecord::prepare_data($record, XmlExportEngine::$exportOptions, $xmlWriter, XmlExportEngine::$implode, $preview);
+
+                    $xmlWriter->closeElement(); // end post
+
+                    // add additional information after each node
+                    self::after_xml_node($xmlWriter, $record->id);
+                } else {
+                    $articles = array();
+                    $articles[] = XmlExportCustomRecord::prepare_data($record, XmlExportEngine::$exportOptions, $xmlWriter, XmlExportEngine::$implode, $preview);
+                    $articles = apply_filters('wp_all_export_csv_rows', $articles, XmlExportEngine::$exportOptions, XmlExportEngine::$exportID);
+
+                    $xmlWriter->writeArticle($articles);
+                }
+
+                if (!$preview) {
+                    do_action('pmxe_exported_post', $record->id, XmlExportEngine::$exportRecord);
+                }
+            }
         }
 		elseif ( XmlExportEngine::$is_comment_export ) // exporting comments
 		{
@@ -729,7 +770,7 @@ final Class XmlCsvExport
 	}
     // [ \CSV Export Helpers ]
 
-    public static function auto_genetate_export_fields($post, $errors = false)
+    public static function auto_generate_export_fields($post, $errors = false)
     {
         $errors or $errors = new WP_Error();
 
@@ -836,9 +877,34 @@ final Class XmlCsvExport
 
         if (XmlExportEngine::get_addons_service()->isAcfAddonActive() && !XmlExportEngine::$is_comment_export) XmlExportEngine::$acf_export->auto_generate_export_fields($auto_generate);
 
+        if(XmlExportEngine::$is_custom_addon_export) {
+
+            $auto_generate = [];
+
+            $addon = GF_Export_Add_On::get_instance();
+            $addon->run();
+            $available_data = $addon->add_on->init_available_data([]);
+
+            foreach($available_data as $section) {
+                foreach($section as $field) {
+                    if($field['auto']) {
+                        $auto_generate['ids'][] = 1;
+                        $auto_generate['cc_label'][] = $field['label'];
+                        $auto_generate['cc_php'][] = 0;
+                        $auto_generate['cc_code'][] = '';
+                        $auto_generate['cc_sql'][] = '';
+                        $auto_generate['cc_settings'][] = '';
+                        $auto_generate['cc_type'][] = $field['type'];
+                        $auto_generate['cc_value'][] = $field['label'];
+                        $auto_generate['cc_name'][] = $field['name'];
+                    }
+                }
+            }
+
+        }
+
         return $auto_generate;
     }
-
 
 
     /**

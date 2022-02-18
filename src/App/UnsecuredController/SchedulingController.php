@@ -80,7 +80,7 @@ class SchedulingController extends BaseController
         }
 
         $logger = function($m) {
-            echo "<p>$m</p>\\n";
+            echo "<p>" . wp_kses_post($m) . "</p>\\n";
         };
 
         if ($export->processing == 1 and (time() - strtotime($export->registered_on)) > 120) {

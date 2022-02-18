@@ -53,8 +53,10 @@ class PMXE_Export_Record extends PMXE_Model_Record {
 		$filter_args = array(
 			'filter_rules_hierarhy' => $this->options['filter_rules_hierarhy'],
 			'product_matching_mode' => $this->options['product_matching_mode'],
-            'taxonomy_to_export' => empty($this->options['taxonomy_to_export']) ? '' : $this->options['taxonomy_to_export']
-		);
+            'taxonomy_to_export' => empty($this->options['taxonomy_to_export']) ? '' : $this->options['taxonomy_to_export'],
+            'sub_post_type_to_export' => empty($this->options['sub_post_type_to_export']) ? '' : $this->options['sub_post_type_to_export']
+
+        );
 
         $filters = \Wpae\Pro\Filtering\FilteringFactory::getFilterEngine();
         $filters->init($filter_args);
