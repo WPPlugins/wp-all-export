@@ -1,8 +1,8 @@
 === Export any WordPress data to XML/CSV ===
 Contributors: soflyy, wpallimport
 Requires at least: 5.0
-Tested up to: 5.9.2
-Stable tag: 1.3.4
+Tested up to: 6.0
+Stable tag: 1.3.5
 Tags: export, wordpress csv export, wordpress xml export, export woocommerce, migrate, export csv from wordpress, export xml from wordpress, advanced xml export, advanced csv export, export data, bulk csv export, export custom post type, export woocommerce products, export woocommerce orders, migrate woocommerce, csv export, export csv, xml export, export xml, csv exporter, datafeed
 
 Easily export any data from WordPress. Drag & drop to create a completely custom spreadsheet, CSV, or XML file.
@@ -91,6 +91,9 @@ Either: -
 
 == Changelog ==
 
+= 1.3.5 =
+* security improvements
+* improvement: update autoloader to support paths containing underscores
 
 = 1.3.4 =
 * improvement: UI updates
