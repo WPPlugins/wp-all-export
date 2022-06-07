@@ -3,7 +3,7 @@
 Plugin Name: WP All Export
 Plugin URI: http://www.wpallimport.com/upgrade-to-wp-all-export-pro/?utm_source=export-plugin-free&utm_medium=wp-plugins-page&utm_campaign=upgrade-to-pro
 Description: Export any post type to a CSV or XML file. Edit the exported data, and then re-import it later using WP All Import.
-Version: 1.3.5
+Version: 1.3.6
 Author: Soflyy
 */
 
@@ -59,7 +59,7 @@ else {
 	 */
 	define('PMXE_PREFIX', 'pmxe_');
 
-	define('PMXE_VERSION', '1.3.5');
+	define('PMXE_VERSION', '1.3.6');
 
     define('PMXE_ASSETS_VERSION', '-1.0.2');
 
@@ -829,10 +829,12 @@ else {
 			if ( ! $export_post_type ){
 				$wpdb->query("ALTER TABLE {$table} ADD `export_post_type` TEXT NOT NULL DEFAULT '';");
 			}
+
             if ( ! $created_at ){
-                $wpdb->query("ALTER TABLE {$table} ADD `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP;");
+                $wpdb->query("ALTER TABLE {$table} ADD `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;");
                 $wpdb->query("UPDATE {$table} SET `created_at` = `registered_on` WHERE 1");
             }
+
 
 			update_option( "wp_all_export_free_db_version", PMXE_VERSION );
 		}

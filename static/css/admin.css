@@ -250,13 +250,17 @@
     width: 100%;
     border: 4px dashed #bbb;
 }
+.wpallexport-plugin .columns-to-export-content ol {
+    position: relative;
+}
 .wpallexport-plugin .columns-to-export-content ol li.placeholder{
     font-size: 20px;
     line-height: 26px;
     margin-bottom: 0;
-    margin-left: 25% !important;
+    margin-left: calc(50% - 225px) !important;
+    top: calc(50% - 39px);
+    position: absolute;
     margin-right: auto;
-    margin-top: 7% !important;
     text-align: center;
     width: 450px;
 }

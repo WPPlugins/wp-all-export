@@ -653,8 +653,10 @@ function pmxe_wp_ajax_scheduling_dialog_content()
                         <span class="connection-icon" style="margin-left: 8px; height: 16px;">
 															<?php include __DIR__ . '/../src/Scheduling/views/ConnectionIcon.php'; ?>
 														</span>
-                        <?php if (!$scheduling->checkConnection()) { ?>
-                            <span class="wpai-license  wpai-license-text" style="margin-left: 8px; font-weight: normal; <?php if(!$hasActiveLicense) { ?> display: none; <?php }?> color: #f2b03d;  ">Unable to connect, please contact support.</span>
+                        <?php if($post['scheduling_enable'] == 1) { ?>
+                            <?php if (!$scheduling->checkConnection()) { ?>
+                                <span class="wpai-license" style="margin-left: 8px; font-weight: normal; font-weight: normal; <?php if(!$hasActiveLicense) { ?> display: none; <?php }?>"><span class="unable-to-connect">Unable to connect, please contact support.</span></span>
+                            <?php } ?>
                         <?php } ?>
                     </h4>
                 </label>

@@ -2,7 +2,7 @@
 Contributors: soflyy, wpallimport
 Requires at least: 5.0
 Tested up to: 6.0
-Stable tag: 1.3.5
+Stable tag: 1.3.6
 Tags: export, wordpress csv export, wordpress xml export, export woocommerce, migrate, export csv from wordpress, export xml from wordpress, advanced xml export, advanced csv export, export data, bulk csv export, export custom post type, export woocommerce products, export woocommerce orders, migrate woocommerce, csv export, export csv, xml export, export xml, csv exporter, datafeed
 
 Easily export any data from WordPress. Drag & drop to create a completely custom spreadsheet, CSV, or XML file.
@@ -90,6 +90,13 @@ Either: -
 * Unzip wp-all-export.zip and upload the contents to /wp-content/plugins/, and then activate the plugin from the Plugins page in WordPress
 
 == Changelog ==
+
+= 1.3.6 =
+* security improvement
+* bug fix: encoded ampersand showing in 'Confirm & Run' text
+* improvement: UI enhancements
+* improvement: use CodeMirror library from WordPress Core.
+* improvement: only check Scheduling Service connectivity if a Scheduling license has been saved
 
 = 1.3.5 =
 * security improvements
