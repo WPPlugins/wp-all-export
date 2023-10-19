@@ -163,7 +163,7 @@ if(!defined('ABSPATH')) {
                 <input type="checkbox" id="role-<?php echo esc_attr($key); ?>"
                        value="<?php echo esc_attr($key); ?>"
                     <?php if(isset($post['client_mode_roles']) && is_array($post['client_mode_roles']) && in_array($key, $post['client_mode_roles'])) {?> checked="checked" <?php } ?>
-                    <?php if($roleObject->has_cap('manage_options')) {?> disabled="disabled" checked="checked" <?php }?>
+                    <?php if($roleObject->has_cap(PMXE_Plugin::$capabilities)) {?> disabled="disabled" checked="checked" <?php }?>
                        name="client_mode_roles[]"/>
                 <label
                         for="role-<?php echo esc_attr($key); ?>"><?php echo esc_html($role['name']); ?> <br/></label>
