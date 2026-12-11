@@ -13,10 +13,11 @@ class Response
         'Content-Type' => 'text/html'
     );
 
-    public function __construct($content, $status = 200)
+    public function __construct($content, $status = 200, array $headers = array())
     {
         $this->content = $content;
         $this->status = $status;
+        $this->headers = array_merge($this->headers, $headers);
     }
 
     public function render()
@@ -36,6 +37,7 @@ class Response
 
     protected function sendContent()
     {
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- generic Response container; subclasses (JsonResponse, etc.) provide already-encoded payloads matching the Content-Type header
         echo $this->content;
     }
 }

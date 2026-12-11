@@ -1,4 +1,8 @@
 <?php
+
+// phpcs:ignoreFile WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound,WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound,WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- legitimate plugin prefixes (pmxe/PMXE/wpae/Wpae/wp_all_export/wpallexport/XmlExport/CdataStrategy/VariableProductTitle/Soflyy/GF_Export); Plugin Check does not honor phpcs.xml prefix declaration
+defined( 'ABSPATH' ) || exit;
+
 if ( ! function_exists('wp_all_export_generate_export_file') )
 {
 	function wp_all_export_generate_export_file( $export_id )
@@ -15,12 +19,7 @@ if ( ! function_exists('wp_all_export_generate_export_file') )
 		
 		if ( ! $export->isEmpty())
 		{
-			if($export->options['export_to'] == XmlExportEngine::EXPORT_TYPE_XML &&
-			$export->options['xml_template_type'] == XmlExportEngine::EXPORT_TYPE_GOOLE_MERCHANTS) {
-				$extension = \Wpae\App\Service\ExportGoogleMerchants::GOOGLE_MERCHANTS_EXTENSION;
-			} else {
-				$extension = $export->options['export_to'];
-			}
+			$extension = $export->options['export_to'];
 
 			if ( $export->options['creata_a_new_export_file'] )
 			{

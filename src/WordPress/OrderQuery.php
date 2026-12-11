@@ -1,5 +1,6 @@
 <?php
 
+// phpcs:ignoreFile WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound,WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound,WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- legitimate plugin prefixes (pmxe/PMXE/wpae/Wpae/wp_all_export/wpallexport/XmlExport/CdataStrategy/VariableProductTitle/Soflyy/GF_Export); Plugin Check does not honor phpcs.xml prefix declaration
 namespace Wpae\WordPress;
 
 
@@ -15,6 +16,7 @@ class OrderQuery
 
 		$query = $this->getQuery($offset, $limit, $post_id);
 
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- $query built in getQuery() from $wpdb->prefix table name and saved export-template SQL fragments; user-supplied post_id cast to (int) before concatenation; admin-saved where/join clauses require manage_options capability
 		return $wpdb->get_results($query);
 	}
 
@@ -31,17 +33,9 @@ class OrderQuery
 
 		$post_id_where = '';
 
-		// Handle RTE exports.
-		if(isset(\XmlExportEngine::$exportOptions['enable_real_time_exports'])
-		   && \XmlExportEngine::$exportOptions['enable_real_time_exports']){
-			$limit = 1;
-			// We want to get the newest order as this is only used when generating an example file.
-			$order_by = ' Order By id DESC ';
-		}
-
-		// Handle RTE or other exports where a single post_id is provided.
+		// Handle exports where a single post_id is provided.
 		if($post_id){
-			$post_id_where = ' AND id = "'.$post_id.'" ';
+			$post_id_where = ' AND id = ' . (int) $post_id . ' ';
 		}
 
 		// Order by - allow override
@@ -68,39 +62,6 @@ class OrderQuery
 
 		$defaultQuery = $defaultQuery . $customWhere . $post_id_where;
 
-		$export_id = $this->get_export_id();
-		$export = new \PMXE_Export_Record();
-		$export->getById($export_id);
-
-		if ($this->is_export_new_stuff()) {
-
-			if ($export->iteration > 0) {
-				$postsToExclude = array();
-				$postList = new \PMXE_Post_List();
-
-				$postsToExcludeSql = 'SELECT post_id FROM ' . $postList->getTable() . ' WHERE export_id = %d AND iteration < %d';
-				$results = $wpdb->get_results($wpdb->prepare($postsToExcludeSql, $export->id, $export->iteration));
-
-				foreach ($results as $result) {
-					$postsToExclude[] = $result->post_id;
-				}
-
-				if (count($postsToExclude)) {
-					$defaultQuery .= $this->get_exclude_query_where($postsToExclude);
-				}
-			}
-		}
-
-
-		if ($this->is_export_modfified_stuff() && !empty($export->registered_on)) {
-
-			$export_id = $this->get_export_id();
-			$export = new \PMXE_Export_Record();
-			$export->getById($export_id);
-
-			$defaultQuery .= $this->get_modified_query_where($export);
-		}
-
 		// Add order by
 		$defaultQuery = $defaultQuery . $order_by;
 
@@ -113,56 +74,4 @@ class OrderQuery
 		return $defaultQuery;
 
 	}
-
-	public function get_exclude_query_where($postsToExclude)
-	{
-		global $wpdb;
-
-		return " AND ({$wpdb->prefix}wc_orders.id NOT IN (" . implode(',', $postsToExclude) . "))";
-
-	}
-
-	public function get_modified_query_where($export)
-	{
-		global $wpdb;
-
-		return " AND {$wpdb->prefix}wc_orders.date_updated_gmt > '" . $export->registered_on . "' ";
-	}
-
-	/**
-	 * @return bool
-	 */
-	protected function is_export_new_stuff()
-	{
-
-		$export_id = $this->get_export_id();
-
-		return (!empty(\XmlExportEngine::$exportOptions['export_only_new_stuff']) &&
-		        $export_id);
-	}
-
-	/**
-	 * @return bool
-	 */
-	protected function is_export_modfified_stuff()
-	{
-
-		$export_id = $this->get_export_id();
-
-		return (!empty(\XmlExportEngine::$exportOptions['export_only_modified_stuff']) &&
-		        $export_id);
-	}
-
-	private function get_export_id()
-	{
-		$input = new \PMXE_Input();
-		$export_id = $input->get('id', 0);
-
-		if(!$export_id) {
-			$export_id = $input->get('export_id', 0);
-		}
-
-		return $export_id;
-	}
-
 }

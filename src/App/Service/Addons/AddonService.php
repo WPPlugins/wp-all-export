@@ -9,8 +9,16 @@ class AddonService
 		return defined('PMUE_EDITION');
 	}
 
+	public function isUserProAddonActive() {
+		return (defined('PMUE_EDITION') && PMUE_EDITION === 'paid') || defined('PMUE_PRO_VERSION');
+	}
+
     public function isWooCommerceAddonActive() {
-        return defined('PMWE_EDITION');
+        return $this->isWooCommerceProAddonActive();
+    }
+
+    public function isWooCommerceProAddonActive() {
+        return defined('PMWE_PRO_VERSION') || (defined('PMWE_EDITION') && 'paid' === PMWE_EDITION);
     }
 
     public function isAcfAddonActive() {
@@ -27,7 +35,7 @@ class AddonService
 
     public function isWoocommerceAddonActiveAndIsWooCommerceExport()
     {
-        return $this->isWooCommerceAddonActive() && \XmlExportWooCommerce::$is_active;
+        return $this->isWooCommerceAddonActive() && \XmlExportEngine::$woo_export && \XmlExportWooCommerce::$is_active;
     }
 
     public function isUserAddonActiveAndIsUserExport()

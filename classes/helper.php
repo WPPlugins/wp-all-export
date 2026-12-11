@@ -77,6 +77,7 @@ class PMXE_Helper {
 				if ($deep) {
 					$array[$key] = self::array_prepend($element,$string,$deep);
 				} else {
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_trigger_error -- intentional runtime warning
 					trigger_error(__METHOD__ . ': array element', E_USER_WARNING);
 				}
 			} else {
@@ -134,7 +135,7 @@ class PMXE_Helper {
 			.'$#'
 			.$modifiers;
 		
-		return (boolean)preg_match($pattern, $string);
+		return (bool)preg_match($pattern, $string);
 	}
 
     public static function is_rapid_export_addon($cpt)

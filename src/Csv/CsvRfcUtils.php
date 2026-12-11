@@ -37,31 +37,8 @@ class CsvRfcUtils
      */
     public static function fPutCsv($handle, array $fields, $delimiter = ',', $enclosure = '"', $escape = '\\', $eol = null)
     {
-        self::checkPutCsvEscape($escape);
-
-        $eol = self::resolveEol($eol);
-        if ($eol !== self::EOL_WRITE_DEFAULT || self::hasAnyValueWithEscapeFollowedByEnclosure($fields, $enclosure)) {
-            \fwrite($handle, self::strPutCsv($fields, $delimiter, $enclosure, $eol));
-        } else {
-            \fputcsv($handle, $fields, $delimiter, $enclosure);
-        }
-    }
-
-    /**
-     * @param array  $fields
-     * @param string $enclosure
-     *
-     * @return bool
-     */
-    private static function hasAnyValueWithEscapeFollowedByEnclosure(array $fields, $enclosure)
-    {
-        foreach ($fields as $value) {
-            if (strpos($value, '\\'.$enclosure) !== false) {
-                return true;
-            }
-        }
-
-        return false;
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- export plugin reads/writes its own files in uploads dir, WP_Filesystem not viable for streamed CSV/XML output
+        \fwrite($handle, self::strPutCsv($fields, $delimiter, $enclosure, self::resolveEol($eol)));
     }
 
     /**
@@ -89,7 +66,7 @@ class CsvRfcUtils
     {
         self::checkGetCsvEscape($enclosure, $escape);
 
-        return \fgetcsv($handle, $length, $delimiter, $enclosure, $enclosure);
+        return \fgetcsv($handle, $length, $delimiter, $enclosure, '');
     }
 
     /**
@@ -106,7 +83,7 @@ class CsvRfcUtils
     {
         self::checkGetCsvEscape($enclosure, $escape);
 
-        return \str_getcsv($input, $delimiter, $enclosure, $enclosure);
+        return \str_getcsv($input, $delimiter, $enclosure, '');
     }
 
     /**
@@ -127,7 +104,7 @@ class CsvRfcUtils
     public static function strPutCsv(array $fields, $delimiter = ',', $enclosure = '"', $eol = self::EOL_WRITE_DEFAULT)
     {
         $file = new \SplTempFileObject();
-        $file->fputcsv($fields, $delimiter, $enclosure);
+        $file->fputcsv($fields, $delimiter, $enclosure, '');
         $file->rewind();
 
         $line = '';
@@ -135,10 +112,8 @@ class CsvRfcUtils
             $line .= $file->fgets();
         }
 
-        $line = self::fixEnclosureEscape($enclosure, $line);
-
         if ($eol !== self::EOL_WRITE_DEFAULT) {
-            $line = rtrim($line, "\n").$eol;
+            $line = substr($line, 0, -1).$eol;
         }
 
         return $line;
@@ -163,11 +138,12 @@ class CsvRfcUtils
     public static function checkPutCsvEscape($escape)
     {
         if ($escape !== '\\' && $escape !== null) {
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_trigger_error,WordPress.Security.EscapeOutput.OutputNotEscaped -- runtime warning to PHP error log; not HTML output
             trigger_error(
                 sprintf(
                     "In writing mode, the escape char must be a backslash '\\'. "
                         ."The given escape char '%s' will be ignored.",
-                    $escape
+                    esc_html( $escape )
                 ),
                 E_USER_WARNING
             );
@@ -183,11 +159,12 @@ class CsvRfcUtils
     public static function checkGetCsvEscape($enclosure, $escape)
     {
         if ($enclosure !== $escape) {
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_trigger_error,WordPress.Security.EscapeOutput.OutputNotEscaped -- runtime warning to PHP error log; not HTML output
             trigger_error(
                 sprintf(
                     'In reading mode, the escape and enclosure chars must be equals. '
                         ."The given escape char '%s' will be ignored.",
-                    $escape
+                    esc_html( $escape )
                 ),
                 E_USER_WARNING
             );

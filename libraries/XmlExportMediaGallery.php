@@ -1,5 +1,6 @@
 <?php
 
+// phpcs:ignoreFile WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound,WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound,WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- legitimate plugin prefixes (pmxe/PMXE/wpae/Wpae/wp_all_export/wpallexport/XmlExport/CdataStrategy/VariableProductTitle/Soflyy/GF_Export); Plugin Check does not honor phpcs.xml prefix declaration
 final class XmlExportMediaGallery
 {
 	/**
@@ -358,9 +359,6 @@ final class XmlExportMediaGallery
 	public static function get_meta($pid, $key){
 	    $addons = new \Wpae\App\Service\Addons\AddonService();
 
-	    if (XmlExportTaxonomy::$is_active){
-            return get_term_meta($pid, $key, true);
-        }
         if ($addons->isUserAddonActive() && XmlExportUser::$is_active){
             return get_user_meta($pid, $key, true);
         }

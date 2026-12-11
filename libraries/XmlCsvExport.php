@@ -1,5 +1,9 @@
 <?php
 
+// phpcs:ignoreFile WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound,WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound,WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- legitimate plugin prefixes (pmxe/PMXE/wpae/Wpae/wp_all_export/wpallexport/XmlExport/CdataStrategy/VariableProductTitle/Soflyy/GF_Export); Plugin Check does not honor phpcs.xml prefix declaration
+defined( 'ABSPATH' ) || exit;
+
+
 final Class XmlCsvExport
 {
 	public static $main_xml_tag = '';
@@ -52,24 +56,13 @@ final Class XmlCsvExport
             }
 		}
 		elseif ( XmlExportEngine::$is_comment_export ) {  // exporting comments
-			die(\__('WP All Export Pro is required to run this export. If you already own it, you can download it here: <a href="http://www.wpallimport.com/portal/downloads" target="_blank">http://www.wpallimport.com/portal/downloads</a>', 'wp_all_export_plugin'));
+			wp_all_export_refuse_pro_export();
 		}
-		elseif ( XmlExportEngine::$is_taxonomy_export )  { // exporting WordPress taxonomy terms
-
-            add_filter('terms_clauses', 'wp_all_export_terms_clauses', 10, 3);
-            $terms = XmlExportEngine::$exportQuery->get_terms();
-            remove_filter('terms_clauses', 'wp_all_export_terms_clauses');
-            foreach ( $terms as $term ) {
-                $articles[] = XmlExportTaxonomy::prepare_data($term, false, $acfs, XmlExportEngine::$implode, $preview);
-                $articles = apply_filters('wp_all_export_csv_rows', $articles, XmlExportEngine::$exportOptions, XmlExportEngine::$exportID);
-                if (!$preview) do_action('pmxe_exported_post', $term->term_id, XmlExportEngine::$exportRecord);
-            }
-        }
         elseif (XmlExportEngine::$is_custom_addon_export) {
 
             foreach (XmlExportEngine::$exportQuery->results as $record) {
 
-                $articles[] = XmlExportCustomRecord::prepare_data($record, XmlExportEngine::$exportOptions, false, $acfs, XmlExportEngine::$implode, $preview);
+                $articles[] = XmlExportCustomRecord::prepare_data($record, XmlExportEngine::$exportOptions, false, XmlExportEngine::$implode, $preview);
                 $articles = apply_filters('wp_all_export_csv_rows', $articles, XmlExportEngine::$exportOptions, XmlExportEngine::$exportID);
                 if (!$preview) do_action('pmxe_exported_post', $record->id, XmlExportEngine::$exportRecord);
             }
@@ -170,29 +163,9 @@ final Class XmlCsvExport
 	
 	public static function export_xml( $preview = false, $is_cron = false, $file_path = false, $exported_by_cron = 0 )
 	{
-		$is_custom_xml = ( ! empty(XmlExportEngine::$exportOptions['xml_template_type']) && in_array(XmlExportEngine::$exportOptions['xml_template_type'], array('custom', 'XmlGoogleMerchants')) ) ? true : false;
-
-		if ( ! empty(XmlExportEngine::$exportOptions['xml_template_type']) ){
-
-			switch (XmlExportEngine::$exportOptions['xml_template_type']) {
-				case 'custom':
-                case 'XmlGoogleMerchants':
-					XmlExportEngine::$exportOptions['ids'] 		   = XmlExportEngine::$exportOptions['custom_xml_template_options']['ids'];
-					XmlExportEngine::$exportOptions['cc_label']    = XmlExportEngine::$exportOptions['custom_xml_template_options']['cc_label'];
-					XmlExportEngine::$exportOptions['cc_type'] 	   = XmlExportEngine::$exportOptions['custom_xml_template_options']['cc_type'];
-					XmlExportEngine::$exportOptions['cc_value']    = XmlExportEngine::$exportOptions['custom_xml_template_options']['cc_value'];
-					XmlExportEngine::$exportOptions['cc_name'] 	   = XmlExportEngine::$exportOptions['custom_xml_template_options']['cc_name'];
-					XmlExportEngine::$exportOptions['cc_php']      = XmlExportEngine::$exportOptions['custom_xml_template_options']['cc_php'];
-					XmlExportEngine::$exportOptions['cc_code']     = XmlExportEngine::$exportOptions['custom_xml_template_options']['cc_code'];
-					XmlExportEngine::$exportOptions['cc_sql']      = XmlExportEngine::$exportOptions['custom_xml_template_options']['cc_sql'];
-					XmlExportEngine::$exportOptions['cc_options']  = XmlExportEngine::$exportOptions['custom_xml_template_options']['cc_options'];
-					XmlExportEngine::$exportOptions['cc_settings'] = XmlExportEngine::$exportOptions['custom_xml_template_options']['cc_settings'];
-					break;
-				default:
-					# code...
-					break;
-			}
-		}			
+		if ( ! empty(XmlExportEngine::$exportOptions['xml_template_type']) && in_array(XmlExportEngine::$exportOptions['xml_template_type'], array('custom', 'XmlGoogleMerchants')) ) {
+			wp_all_export_refuse_pro_export();
+		}
 
 		if ( XmlExportEngine::$exportOptions['delimiter'] == '\t' ) XmlExportEngine::$exportOptions['delimiter'] = "\t";
 
@@ -205,22 +178,15 @@ final Class XmlCsvExport
 		self::$main_xml_tag = apply_filters('wp_all_export_main_xml_tag', XmlExportEngine::$exportOptions['main_xml_tag'], XmlExportEngine::$exportID);
 		self::$node_xml_tag = apply_filters('wp_all_export_record_xml_tag', XmlExportEngine::$exportOptions['record_xml_tag'], XmlExportEngine::$exportID);
 
-//        self::$implode = (XmlExportEngine::$exportOptions['delimiter'] == ',') ? '|' : ',';
-//
-//        if ( $is_custom_xml ) self::$implode = '#delimiter#';
-
 		$xmlWriter = new PMXE_XMLWriter();
 
-		if ( ! $is_custom_xml ) {
-
-			$xmlWriter->openMemory();
-			$xmlWriter->setIndent(true);
-			$xmlWriter->setIndentString("\t");
-			$xmlWriter->startDocument('1.0', XmlExportEngine::$exportOptions['encoding']);
-			$xmlWriter->startElement(self::$main_xml_tag);								
-			// add additional data after XML root element
-			self::xml_header( $xmlWriter, $is_cron, $exported_by_cron );
-		}
+		$xmlWriter->openMemory();
+		$xmlWriter->setIndent(true);
+		$xmlWriter->setIndentString("\t");
+		$xmlWriter->startDocument('1.0', XmlExportEngine::$exportOptions['encoding']);
+		$xmlWriter->startElement(self::$main_xml_tag);								
+		// add additional data after XML root element
+		self::xml_header( $xmlWriter, $is_cron, $exported_by_cron );
 
 		// [ Exporting requested data ]
 
@@ -232,68 +198,24 @@ final Class XmlCsvExport
 
 				if ( ! $is_export_record ) continue;
 				
-				if ( ! $is_custom_xml ) {
-					// add additional information before each node
-					self::before_xml_node( $xmlWriter, $user->ID);				
+				// add additional information before each node
+				self::before_xml_node( $xmlWriter, $user->ID);				
 
-					$xmlWriter->startElement(self::$node_xml_tag);
+				$xmlWriter->startElement(self::$node_xml_tag);
 
-					XmlExportUser::prepare_data( $user, XmlExportEngine::$exportOptions, $xmlWriter, $acfs, XmlExportEngine::$implode, $preview );
+				XmlExportUser::prepare_data( $user, XmlExportEngine::$exportOptions, $xmlWriter, $acfs, XmlExportEngine::$implode, $preview );
 
-					$xmlWriter->closeElement(); // end post
+				$xmlWriter->closeElement(); // end post
 
-					// add additional information after each node			
-					self::after_xml_node( $xmlWriter, $user->ID);													
-				}
-				else {
-					$articles = array();
-					$articles[] = XmlExportUser::prepare_data( $user, XmlExportEngine::$exportOptions, $xmlWriter, $acfs, XmlExportEngine::$implode, $preview );
-					$articles = apply_filters('wp_all_export_csv_rows', $articles, XmlExportEngine::$exportOptions, XmlExportEngine::$exportID);										
-
-					$xmlWriter->writeArticle( $articles );
-				}
+				// add additional information after each node			
+				self::after_xml_node( $xmlWriter, $user->ID);													
 
 				if ( ! $preview) do_action('pmxe_exported_post', $user->ID, XmlExportEngine::$exportRecord );
 
 			endforeach;
 			
 		}
-		elseif ( XmlExportEngine::$is_taxonomy_export ) // exporting WordPress taxonomy terms
-        {
-            add_filter('terms_clauses', 'wp_all_export_terms_clauses', 10, 3);
-            $terms = XmlExportEngine::$exportQuery->get_terms();
-            remove_filter('terms_clauses', 'wp_all_export_terms_clauses');
-            foreach ( $terms as $term ) {
-
-                $is_export_record = apply_filters('wp_all_export_xml_rows', true, $term, XmlExportEngine::$exportOptions, XmlExportEngine::$exportID);
-
-                if (!$is_export_record) continue;
-
-                if (!$is_custom_xml) {
-                    // add additional information before each node
-                    self::before_xml_node($xmlWriter, $term->term_id);
-
-                    $xmlWriter->startElement(self::$node_xml_tag);
-
-                    XmlExportTaxonomy::prepare_data($term, $xmlWriter, $acfs, XmlExportEngine::$implode, $preview);
-
-                    $xmlWriter->closeElement(); // end post
-
-                    // add additional information after each node
-                    self::after_xml_node($xmlWriter, $term->term_id);
-                } else {
-                    $articles = array();
-                    $articles[] = XmlExportTaxonomy::prepare_data($term, $xmlWriter, $acfs, XmlExportEngine::$implode, $preview);
-                    $articles = apply_filters('wp_all_export_csv_rows', $articles, XmlExportEngine::$exportOptions, XmlExportEngine::$exportID);
-
-                    $xmlWriter->writeArticle($articles);
-                }
-
-                if (!$preview) do_action('pmxe_exported_post', $term->term_id, XmlExportEngine::$exportRecord);
-
-            }
-
-        } else if ( XmlExportEngine::$exportOptions['export_type'] != 'advanced' && XmlExportEngine::$is_woo_order_export && PMXE_Plugin::hposEnabled() ) {
+		else if ( XmlExportEngine::$exportOptions['export_type'] != 'advanced' && XmlExportEngine::$is_woo_order_export && PMXE_Plugin::hposEnabled() ) {
 			add_filter( 'posts_where', 'wp_all_export_numbering_where', 15, 1 );
 
 
@@ -311,23 +233,16 @@ final Class XmlCsvExport
 					$recordId = $record->ID;
 				}
 
-				if ( ! $is_custom_xml ) {
-					// add additional information before each node
-					self::before_xml_node( $xmlWriter, $record->id );
-					$xmlWriter->startElement( self::$node_xml_tag );
+				// add additional information before each node
+				self::before_xml_node( $xmlWriter, $record->id );
+				$xmlWriter->startElement( self::$node_xml_tag );
 
-					XmlExportCpt::prepare_data( $record, XmlExportEngine::$exportOptions, $xmlWriter, $acfs, $woo, $woo_order, XmlExportEngine::$implode, $preview );
+				XmlExportCpt::prepare_data( $record, XmlExportEngine::$exportOptions, $xmlWriter, $acfs, $woo, $woo_order, XmlExportEngine::$implode, $preview );
 
-					$xmlWriter->closeElement(); // end post
+				$xmlWriter->closeElement(); // end post
 
-					// add additional information after each node
-					self::after_xml_node( $xmlWriter, $record->id );
-				} else {
-					$articles = [];
-					$articles[] = XmlExportCpt::prepare_data( $record, XmlExportEngine::$exportOptions, false, $acfs, $woo, $woo_order, XmlExportEngine::$implode, $preview );
-					$articles   = apply_filters( 'wp_all_export_csv_rows', $articles, XmlExportEngine::$exportOptions, XmlExportEngine::$exportID );
-					$xmlWriter->writeArticle( $articles );
-				}
+				// add additional information after each node
+				self::after_xml_node( $xmlWriter, $record->id );
 
 				if ( ! $preview ) {
 					do_action( 'pmxe_exported_post', $recordId, XmlExportEngine::$exportRecord );
@@ -341,24 +256,16 @@ final Class XmlCsvExport
 
                 if (!$is_export_record) continue;
 
-                if (!$is_custom_xml) {
-                    // add additional information before each node
-                    self::before_xml_node($xmlWriter, $record->id);
-                    $xmlWriter->startElement(self::$node_xml_tag);
+                // add additional information before each node
+                self::before_xml_node($xmlWriter, $record->id);
+                $xmlWriter->startElement(self::$node_xml_tag);
 
-                    XmlExportCustomRecord::prepare_data($record, XmlExportEngine::$exportOptions, $xmlWriter, XmlExportEngine::$implode, $preview);
+                XmlExportCustomRecord::prepare_data($record, XmlExportEngine::$exportOptions, $xmlWriter, XmlExportEngine::$implode, $preview);
 
-                    $xmlWriter->closeElement(); // end post
+                $xmlWriter->closeElement(); // end post
 
-                    // add additional information after each node
-                    self::after_xml_node($xmlWriter, $record->id);
-                } else {
-                    $articles = array();
-                    $articles[] = XmlExportCustomRecord::prepare_data($record, XmlExportEngine::$exportOptions, $xmlWriter, XmlExportEngine::$implode, $preview);
-                    $articles = apply_filters('wp_all_export_csv_rows', $articles, XmlExportEngine::$exportOptions, XmlExportEngine::$exportID);
-
-                    $xmlWriter->writeArticle($articles);
-                }
+                // add additional information after each node
+                self::after_xml_node($xmlWriter, $record->id);
 
                 if (!$preview) {
                     do_action('pmxe_exported_post', $record->id, XmlExportEngine::$exportRecord);
@@ -367,7 +274,7 @@ final Class XmlCsvExport
         }
 		elseif ( XmlExportEngine::$is_comment_export ) // exporting comments
 		{
-			die(\__('WP All Export Pro is required to run this export. If you already own it, you can download it here: <a href="http://www.wpallimport.com/portal/downloads" target="_blank">http://www.wpallimport.com/portal/downloads</a>', 'wp_all_export_plugin'));
+			wp_all_export_refuse_pro_export();
 		}
 		else {// exporting custom post types
 			while ( XmlExportEngine::$exportQuery->have_posts() ) {
@@ -378,23 +285,14 @@ final Class XmlCsvExport
 
                 if (!$is_export_record) continue;
 
-                if (!$is_custom_xml) {
-                    // add additional information before each node
-                    self::before_xml_node($xmlWriter, $record->ID);
-                    $xmlWriter->startElement(self::$node_xml_tag);
-                    XmlExportCpt::prepare_data($record, XmlExportEngine::$exportOptions, $xmlWriter, $acfs, $woo, $woo_order, XmlExportEngine::$implode, $preview);
-                    
-                    $xmlWriter->closeElement(); // end post
+                // add additional information before each node
+                self::before_xml_node($xmlWriter, $record->ID);
+                $xmlWriter->startElement(self::$node_xml_tag);
+                XmlExportCpt::prepare_data($record, XmlExportEngine::$exportOptions, $xmlWriter, $acfs, $woo, $woo_order, XmlExportEngine::$implode, $preview);
+                $xmlWriter->closeElement(); // end post
 
-                    // add additional information after each node
-                    self::after_xml_node($xmlWriter, $record->ID);
-                } else {
-                    $articles = array();
-                    $articles[] = XmlExportCpt::prepare_data($record, XmlExportEngine::$exportOptions, $xmlWriter, $acfs, $woo, $woo_order, XmlExportEngine::$implode, $preview);
-                    $articles = apply_filters('wp_all_export_csv_rows', $articles, XmlExportEngine::$exportOptions, XmlExportEngine::$exportID);
-
-                    $xmlWriter->writeArticle($articles);
-                }
+                // add additional information after each node
+                self::after_xml_node($xmlWriter, $record->ID);
 
                 if (!$preview) do_action('pmxe_exported_post', $record->ID, XmlExportEngine::$exportRecord);
             }
@@ -402,7 +300,7 @@ final Class XmlCsvExport
 		}
 		// [ \Exporting requested data ]
 
-		if ( ! $is_custom_xml ) $xmlWriter->closeElement(); // close root XML element		
+		$xmlWriter->closeElement(); // close root XML element		
 
 		if ($preview) {
 			return $xmlWriter->wpae_flush();
@@ -467,23 +365,14 @@ final Class XmlCsvExport
 
 	private static function save_xml_to_file( $xmlWriter, $file_path, $is_cron, $exported_by_cron )
 	{
-		$is_custom_xml = in_array(XmlExportEngine::$exportOptions['xml_template_type'], array('custom', 'XmlGoogleMerchants'));
-
 		if ($is_cron)
 		{
-			if ( ! $is_custom_xml ) {
-				$xml_header = apply_filters('wp_all_export_xml_header', '<?xml version="1.0" encoding="UTF-8"?>', XmlExportEngine::$exportID);
+			$xml_header = apply_filters('wp_all_export_xml_header', '<?xml version="1.0" encoding="UTF-8"?>', XmlExportEngine::$exportID);
 
-				$xml = str_replace('<?xml version="1.0" encoding="UTF-8"?>', $xml_header, $xmlWriter->wpae_flush());
-			}							
-			else {
-				$xml_header = XmlExportEngine::$exportOptions['custom_xml_template_header'];
-
-				$xml = ( ! $exported_by_cron ) ? PMXE_XMLWriter::preprocess_xml($xml_header) . $xmlWriter->wpae_flush() : $xmlWriter->wpae_flush();
-			}
+			$xml = str_replace('<?xml version="1.0" encoding="UTF-8"?>', $xml_header, $xmlWriter->wpae_flush());
 
 			if ( ! $exported_by_cron ) {
-				if ( ! $is_custom_xml ) $xml = substr($xml, 0, (strlen(self::$main_xml_tag) + 4) * (-1));
+				$xml = substr($xml, 0, (strlen(self::$main_xml_tag) + 4) * (-1));
 
 				// The BOM will help some programs like Microsoft Excel read your export file if it includes non-English characters.
 				if (XmlExportEngine::$exportOptions['include_bom']) {
@@ -494,7 +383,7 @@ final Class XmlCsvExport
 				}			
 			}
 			else {
-				$xml = ( ! $is_custom_xml ) ? substr(substr($xml, 41 + strlen(self::$main_xml_tag)), 0, (strlen(self::$main_xml_tag) + 4) * (-1)) : $xml;
+				$xml = substr(substr($xml, 41 + strlen(self::$main_xml_tag)), 0, (strlen(self::$main_xml_tag) + 4) * (-1));
 				file_put_contents($file_path, $xml, FILE_APPEND);
 			}
 			
@@ -508,18 +397,11 @@ final Class XmlCsvExport
 				// generate export file name
 				$export_file = wp_all_export_generate_export_file( XmlExportEngine::$exportID );			
 
-				if ( ! $is_custom_xml ) {
-					$xml_header = apply_filters('wp_all_export_xml_header', '<?xml version="1.0" encoding="UTF-8"?>', XmlExportEngine::$exportID);
+				$xml_header = apply_filters('wp_all_export_xml_header', '<?xml version="1.0" encoding="UTF-8"?>', XmlExportEngine::$exportID);
 
-					$xml = str_replace('<?xml version="1.0" encoding="UTF-8"?>', $xml_header, $xmlWriter->wpae_flush());
-				}	
-				else {
-					$xml_header = XmlExportEngine::$exportOptions['custom_xml_template_header'];
+				$xml = str_replace('<?xml version="1.0" encoding="UTF-8"?>', $xml_header, $xmlWriter->wpae_flush());
 
-					$xml = PMXE_XMLWriter::preprocess_xml($xml_header) . $xmlWriter->wpae_flush();
-				}
-
-				if ( ! $is_custom_xml ) $xml = substr($xml, 0, (strlen(self::$main_xml_tag) + 4) * (-1));
+				$xml = substr($xml, 0, (strlen(self::$main_xml_tag) + 4) * (-1));
 				
 				// The BOM will help some programs like Microsoft Excel read your export file if it includes non-English characters.
 				if (XmlExportEngine::$exportOptions['include_bom']) {
@@ -534,7 +416,7 @@ final Class XmlCsvExport
 
 			}	
 			else {
-				$xml = ( ! $is_custom_xml ) ? substr(substr($xmlWriter->wpae_flush(), 41 + strlen(self::$main_xml_tag)), 0, (strlen(self::$main_xml_tag) + 4) * (-1)) : $xmlWriter->wpae_flush();
+				$xml = substr(substr($xmlWriter->wpae_flush(), 41 + strlen(self::$main_xml_tag)), 0, (strlen(self::$main_xml_tag) + 4) * (-1));
 				
 				file_put_contents(PMXE_Plugin::$session->file, $xml, FILE_APPEND);
 			}
@@ -549,7 +431,7 @@ final Class XmlCsvExport
 	public static function prepare_csv_headers( & $headers, $ID, &$acfs )
 	{									
 		$element_name = ( ! empty(XmlExportEngine::$exportOptions['cc_name'][$ID]) ) ? XmlExportEngine::$exportOptions['cc_name'][$ID] : 'untitled_' . $ID;
-        $element_name = apply_filters('wp_all_export_field_name', wp_all_export_parse_field_name($element_name), XmlExportEngine::$exportID);
+        $element_name = apply_filters('wp_all_export_field_name', wp_all_export_parse_field_name($element_name, wp_all_export_field_name_data_names(XmlExportEngine::$exportOptions, $ID)), XmlExportEngine::$exportID);
 
 		if ( strpos(XmlExportEngine::$exportOptions['cc_label'][$ID], "item_data__") !== false ) {
 			XmlExportEngine::$woo_order_export->get_element_header( $headers, XmlExportEngine::$exportOptions, $ID );
@@ -616,8 +498,24 @@ final Class XmlCsvExport
 //				}
 
 				break;
-		}		
-											
+		}
+
+		$field_type = XmlExportEngine::$exportOptions['cc_type'][$ID];
+		$addons = XmlExportEngine::get_addons();
+
+		if (in_array($field_type, $addons)) {
+			$ccOptions = XmlExportEngine::$exportOptions['cc_options'][$ID];
+			$fieldOptions = maybe_unserialize($ccOptions);
+
+			$headers = apply_filters(
+				"pmxe_{$field_type}_addon_get_headers",
+				$headers,
+				$fieldOptions,
+				XmlExportEngine::$exportOptions,
+				$ID,
+				$element_name
+			);
+		}
 	}
 
 	public static function _get_valid_header_name( $element_name )
@@ -643,10 +541,12 @@ final Class XmlCsvExport
 	public static function merge_headers( $file, &$headers )
 	{				
 
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- export plugin reads/writes its own files in uploads dir, WP_Filesystem not viable for streamed CSV/XML output
 		$in  = fopen($file, 'r');			
 
-		$clear_old_headers = fgetcsv($in, 0, XmlExportEngine::$exportOptions['delimiter']);		
+		$clear_old_headers = fgetcsv($in, 0, XmlExportEngine::$exportOptions['delimiter'], '"', \Wpae\Csv\CsvWriter::escapeFor());		
 
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- export plugin reads/writes its own files in uploads dir, WP_Filesystem not viable for streamed CSV/XML output
 		fclose($in);		
 
 		$old_headers = array();
@@ -706,11 +606,14 @@ final Class XmlCsvExport
             }
 			$tmp_file = str_replace(basename($file), 'iteration_' . basename($file), $file);
 			copy($file, $tmp_file);
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- export plugin reads/writes its own files in uploads dir, WP_Filesystem not viable for streamed CSV/XML output
 			$in  = fopen($tmp_file, 'r');
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- export plugin reads/writes its own files in uploads dir, WP_Filesystem not viable for streamed CSV/XML output
 			$out = fopen($file, 'w');
 			$headers = apply_filters('wp_all_export_csv_headers', $headers, XmlExportEngine::$exportID);
 
 			if ( XmlExportEngine::$exportOptions['include_bom'] ) {
+                // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- export plugin reads/writes its own files in uploads dir, WP_Filesystem not viable for streamed CSV/XML output
                 fwrite($out, chr(0xEF).chr(0xBB).chr(0xBF));
 				self::getCsvWriter()->writeCsv($out, array_map(array('XmlCsvExport', '_get_valid_header_name'), $headers), XmlExportEngine::$exportOptions['delimiter']);
 			}
@@ -720,24 +623,54 @@ final Class XmlCsvExport
 
 			apply_filters('wp_all_export_after_csv_line', $out, XmlExportEngine::$exportID);
 
-			$exclude_old_headers = fgetcsv($in);		
+			$exclude_old_headers = fgetcsv($in, 0, XmlExportEngine::$exportOptions['delimiter'], '"', \Wpae\Csv\CsvWriter::escapeFor());
 
 			if (is_resource($in)) {
 				while ( ! feof($in) ) {
-				    $data = fgetcsv($in, 0, XmlExportEngine::$exportOptions['delimiter']);	
+				    $data = fgetcsv($in, 0, XmlExportEngine::$exportOptions['delimiter'], '"', \Wpae\Csv\CsvWriter::escapeFor());
 					if ( empty($data) ) continue;
-				    $data_assoc = array_combine($old_headers, array_values($data));	    			    			    			    
+
+					// Handle CSV parsing issues by ensuring proper column count
+					$data_values = array_values($data);
+					$data_count = count($data_values);
+					$headers_count = count($old_headers);
+
+					if ($data_count < $headers_count) {
+						// Add empty values for missing columns
+						$difference = $headers_count - $data_count;
+						for ($i = 0; $i < $difference; $i++) {
+							$data_values[] = "";
+						}
+					} elseif ($data_count > $headers_count) {
+						// Handle case where CSV parsing created too many columns due to unescaped delimiters
+						// Try to reconstruct the original data by joining excess columns
+						$excess_count = $data_count - $headers_count;
+						if ($excess_count > 0) {
+							// Take the expected number of columns minus 1, then join the rest
+							$fixed_data = array_slice($data_values, 0, $headers_count - 1);
+							$remaining_data = array_slice($data_values, $headers_count - 1);
+							$fixed_data[] = implode(XmlExportEngine::$exportOptions['delimiter'], $remaining_data);
+							$data_values = $fixed_data;
+						}
+					}
+
+				    $data_assoc = array_combine($old_headers, $data_values);
+
 				    $line = array();
-					foreach ($headers as $header) {					
-						$line[$header] = ( isset($data_assoc[$header]) ) ? $data_assoc[$header] : '';	
+					foreach ($headers as $header) {
+						$value = ( isset($data_assoc[$header]) ) ? $data_assoc[$header] : '';
+						// Only sanitize when reconstructing from corrupted CSV data
+						$line[$header] = self::sanitizeCorruptedCsvData($value);
 					}
 					self::getCsvWriter()->writeCsv($out, $line, XmlExportEngine::$exportOptions['delimiter']);
 					apply_filters('wp_all_export_after_csv_line', $out, XmlExportEngine::$exportID);
 				}
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- export plugin reads/writes its own files in uploads dir, WP_Filesystem not viable for streamed CSV/XML output
 				fclose($in);
-			}	
+			}
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- export plugin reads/writes its own files in uploads dir, WP_Filesystem not viable for streamed CSV/XML output
 			fclose($out);
-			@unlink($tmp_file);
+			wp_delete_file($tmp_file);
 		}								
 	}
 
@@ -850,7 +783,7 @@ final Class XmlCsvExport
                                 $field_name = 'Attachment ' . $field['name'];
                                 break;
                             default:
-                                $field_name = $field['name'];
+                                $field_name = is_array($field) ? $field['name'] : $field;
                                 break;
                         }
 
@@ -876,7 +809,7 @@ final Class XmlCsvExport
                 XmlExportEngine::get_addons_service()->isWooCommerceAddonActive() ||
             XmlExportEngine::get_addons_service()->isWooCommerceOrderAddonActive()
             )
-            && XmlExportWooCommerceOrder::$is_active) {
+            && XmlExportEngine::$woo_order_export && XmlExportWooCommerceOrder::$is_active) {
 
             foreach (XmlExportWooCommerceOrder::$order_sections as $slug => $section) {
                 if (!empty($section['meta'])) {
@@ -943,7 +876,7 @@ final Class XmlCsvExport
 	/**
 	 * @return \Wpae\Csv\CsvWriter
 	 */
-	private static function getCsvWriter()
+	public static function getCsvWriter()
 	{
 		if(is_null(self::$csvWriter)) {
 
@@ -967,5 +900,93 @@ final Class XmlCsvExport
 		} else {
 			return 'product' !== $cpt;
 		}
+	}
+
+	/**
+	 * Sanitize corrupted CSV data during merge operations only
+	 * This is specifically for handling data that was already corrupted in existing CSV files
+	 *
+	 * @param mixed $value The value to sanitize
+	 * @return mixed The sanitized value
+	 */
+	private static function sanitizeCorruptedCsvData($value) {
+		// Only process strings
+		if (!is_string($value)) {
+			return $value;
+		}
+
+		// Don't modify empty values
+		if (empty($value)) {
+			return $value;
+		}
+
+		// Allow filtering to disable or customize sanitization
+		$sanitize = apply_filters('wp_all_export_sanitize_csv_data', true, $value);
+		if (!$sanitize) {
+			return $value;
+		}
+
+		// Skip sanitization for serialized data or JSON to avoid breaking structured data
+		if (is_serialized($value) || self::isJson($value)) {
+			return $value;
+		}
+
+		// Skip sanitization for ACF field data patterns to avoid breaking addon compatibility
+		if (self::looksLikeAcfData($value)) {
+			return $value;
+		}
+
+		// Only apply minimal sanitization to fix the specific issues that caused array_combine() errors:
+		// 1. Normalize line endings that break CSV row parsing
+		// 2. Don't modify the content otherwise - let the CSV writer handle proper escaping
+
+		// Convert Windows/Mac line endings to Unix, but preserve the newlines
+		$value = str_replace(["\r\n", "\r"], "\n", $value);
+
+		// Allow custom sanitization
+		return apply_filters('wp_all_export_csv_sanitized_value', $value);
+	}
+
+	/**
+	 * Check if a string is valid JSON
+	 *
+	 * @param string $string
+	 * @return bool
+	 */
+	private static function isJson($string) {
+		if (!is_string($string)) {
+			return false;
+		}
+		json_decode($string);
+		return (json_last_error() == JSON_ERROR_NONE);
+	}
+
+	/**
+	 * Check if a string looks like ACF field data that shouldn't be sanitized
+	 *
+	 * @param string $value
+	 * @return bool
+	 */
+	private static function looksLikeAcfData($value) {
+		if (!is_string($value) || strlen($value) < 10) {
+			return false;
+		}
+
+		// Check for common ACF field patterns
+		$acf_patterns = [
+			'field_',           // ACF field keys
+			'acf-field',        // ACF field references
+			'a:',               // Serialized array start
+			's:',               // Serialized string start
+			'O:',               // Serialized object start
+		];
+
+		foreach ($acf_patterns as $pattern) {
+			if (strpos($value, $pattern) === 0) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

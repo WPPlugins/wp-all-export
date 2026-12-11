@@ -1,6 +1,7 @@
 <?php
 
 
+// phpcs:ignoreFile WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound,WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound,WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- legitimate plugin prefixes (pmxe/PMXE/wpae/Wpae/wp_all_export/wpallexport/XmlExport/CdataStrategy/VariableProductTitle/Soflyy/GF_Export); Plugin Check does not honor phpcs.xml prefix declaration
 use Wpae\App\Service\VariationOptions\VariationOptionsFactory;
 
 final class XmlExportCpt
@@ -48,7 +49,7 @@ final class XmlExportCpt
 
         $is_xml_export = false;
 
-        if (!empty($xmlWriter) && $exportOptions['export_to'] == XmlExportEngine::EXPORT_TYPE_XML && !in_array($exportOptions['xml_template_type'], array('custom', 'XmlGoogleMerchants'))) {
+        if (!empty($xmlWriter) && $exportOptions['export_to'] == XmlExportEngine::EXPORT_TYPE_XML) {
             $is_xml_export = true;
         }
 
@@ -65,7 +66,7 @@ final class XmlExportCpt
                 // skip shop order items data
                 if ($pType == "shop_order" and strpos($exportOptions['cc_label'][$ID], "item_data__") !== false and !$is_item_data) continue;
 
-                $fieldName = apply_filters('wp_all_export_field_name', wp_all_export_parse_field_name($exportOptions['cc_name'][$ID]), XmlExportEngine::$exportID);
+                $fieldName = apply_filters('wp_all_export_field_name', wp_all_export_parse_field_name($exportOptions['cc_name'][$ID], wp_all_export_field_name_data_names($exportOptions, $ID)), XmlExportEngine::$exportID);
                 $fieldValue = str_replace("item_data__", "", $exportOptions['cc_value'][$ID]);
                 $fieldLabel = str_replace("item_data__", "", $exportOptions['cc_label'][$ID]);
                 $fieldSql = $exportOptions['cc_sql'][$ID];
@@ -83,15 +84,36 @@ final class XmlExportCpt
                 $element_name_ns = '';
 
                 if ($is_xml_export) {
-                    $element_name = (!empty($fieldName)) ? preg_replace('/[^a-z0-9_:-]/i', '', $fieldName) : 'untitled_' . $ID;
+                    $element_name = wp_all_export_filter_xml_element_name($fieldName, $ID);
 
                     if (strpos($element_name, ":") !== false) {
                         $element_name_parts = explode(":", $element_name);
                         $element_name_ns = (empty($element_name_parts[0])) ? '' : $element_name_parts[0];
                         $element_name = (empty($element_name_parts[1])) ? 'untitled_' . $ID : preg_replace('/[^a-z0-9_-]/i', '', $element_name_parts[1]);
                     }
+
+                    $element_name = empty($element_name) ? 'untitled_' . $ID : $element_name;
                 }
 
+                $addons = XmlExportEngine::get_addons();
+                $addonFieldOptions = maybe_unserialize($fieldOptions);
+
+                if (in_array($fieldType, $addons)) {
+                    $article = apply_filters(
+                        "pmxe_{$fieldType}_addon_export_field",
+                        $article,
+                        $addonFieldOptions,
+                        $exportOptions,
+                        $ID,
+                        $entry,
+                        $entry->ID,
+                        $xmlWriter,
+                        $element_name,
+                        $element_name_ns,
+                        $fieldSnippet,
+                        $preview
+                    );
+                }
 
                 switch ($fieldType) {
                     case 'id':
@@ -110,7 +132,7 @@ final class XmlExportCpt
                         break;
                     case 'title':
                         $val = apply_filters('pmxe_post_title', pmxe_filter($entry->post_title, $fieldSnippet));
-                        wp_all_export_write_article($article, $element_name, ($preview) ? trim(preg_replace('~[\r\n]+~', ' ', htmlspecialchars($val))) : $val, $entry->ID);
+                        wp_all_export_write_article($article, $element_name, ($preview) ? trim(preg_replace('~[\r\n]+~', ' ', htmlspecialchars((string) $val))) : $val, $entry->ID);
                         break;
                     case 'content':
                         $postContent = $entry->post_content;
@@ -139,13 +161,8 @@ final class XmlExportCpt
                             }
                         }
 
-                        if (isset($exportOptions['export_to']) && $exportOptions['export_to'] == XmlExportEngine::EXPORT_TYPE_XML && $exportOptions['xml_template_type'] == 'custom') {
-                            $postContent = str_replace('[', '**OPENSHORTCODE**', $postContent);
-                            $postContent = str_replace(']', '**CLOSESHORTCODE**', $postContent);
-                        }
-
                         $val = apply_filters('pmxe_post_content', pmxe_filter($postContent, $fieldSnippet), $entry->ID);
-                        wp_all_export_write_article($article, $element_name, ($preview) ? trim(preg_replace('~[\r\n]+~', ' ', htmlspecialchars($val))) : $val);
+                        wp_all_export_write_article($article, $element_name, ($preview) ? trim(preg_replace('~[\r\n]+~', ' ', htmlspecialchars((string) $val))) : $val);
                         break;
 
                     // Media Attachments
@@ -289,13 +306,14 @@ final class XmlExportCpt
                         break;
                     case 'excerpt':
                         $val = apply_filters('pmxe_post_excerpt', pmxe_filter($entry->post_excerpt, $fieldSnippet), $entry->ID);
-                        wp_all_export_write_article($article, $element_name, ($preview) ? trim(preg_replace('~[\r\n]+~', ' ', htmlspecialchars($val))) : $val);
+                        wp_all_export_write_article($article, $element_name, ($preview) ? trim(preg_replace('~[\r\n]+~', ' ', htmlspecialchars((string) $val))) : $val);
                         break;
                     case 'cf':
                         if (!empty($fieldValue)) {
 
 	                        // Clear the meta values from the previous iteration.
 	                        $cur_meta_values = null;
+	                        $orderHasField = false;
 
 	                        $val = "";
 
@@ -306,14 +324,27 @@ final class XmlExportCpt
 		                        $metaName = 'get' . $fieldValue;
 
 		                        if(method_exists('WC_Order', $metaName)) {
-			                        $cur_meta_values = $order->$metaName();
+			                        $orderValue = $order->$metaName();
+			                        $orderHasField = true;
 		                        }else {
-			                        $cur_meta_values = $order->get_meta( $fieldValue );
+			                        $orderValue = $order->get_meta( $fieldValue );
+			                        $orderHasField = $order->meta_exists( $fieldValue );
 		                        }
+
+		                        // Match what posts storage keeps in postmeta for the same field.
+		                        if ( is_bool( $orderValue ) && '_new_order_email_sent' === $fieldValue ) {
+			                        $orderValue = $orderValue ? 'true' : 'false';
+		                        } elseif ( is_bool( $orderValue ) ) {
+			                        $orderValue = wc_bool_to_string( $orderValue );
+		                        } elseif ( $orderValue instanceof WC_DateTime ) {
+			                        $orderValue = $orderValue->getTimestamp();
+		                        }
+
+		                        $cur_meta_values = ( null === $orderValue || '' === $orderValue || array() === $orderValue ) ? array() : array( $orderValue );
 	                        }
 
-	                        // Retrieve meta from *postmeta table if no value was found above.
-	                        if ( empty( $cur_meta_values ) ) {
+	                        // With HPOS authoritative, postmeta only holds stale pre-migration copies of the order's own fields.
+	                        if ( empty( $cur_meta_values ) && ! $orderHasField ) {
 		                        $cur_meta_values = get_post_meta( $entry->order_id ?? $entry->ID, $fieldValue );
 	                        }
 
@@ -326,7 +357,7 @@ final class XmlExportCpt
                                     }
                                 }
                                 $val = pmxe_filter($val, $fieldSnippet);
-                                wp_all_export_write_article($article, $element_name, ($preview) ? trim(preg_replace('~[\r\n]+~', ' ', htmlspecialchars($val))) : $val);
+                                wp_all_export_write_article($article, $element_name, ($preview) ? trim(preg_replace('~[\r\n]+~', ' ', htmlspecialchars((string) $val))) : $val);
                             }
 
                             if (empty($cur_meta_values)) {
@@ -370,20 +401,28 @@ final class XmlExportCpt
                                 $field_value = get_field($fieldLabel, $entry->ID);
                             }
 
-                                XmlExportACF::export_acf_field(
-                                    $field_value,
-                                    $exportOptions,
-                                    $ID,
-                                    $entry->ID,
-                                    $article,
-                                    $xmlWriter,
-                                    $acfs,
-                                    $element_name,
-                                    $element_name_ns,
-                                    $fieldSnippet,
-                                    $field_options['group_id'],
-                                    $preview
-                                );
+                                // Sanitize field value to prevent ACF addon crashes
+                                $sanitized_field_value = self::sanitizeAcfFieldValue($field_value, $field_options, $fieldLabel, $entry->ID);
+
+                                try {
+                                    XmlExportACF::export_acf_field(
+                                        $sanitized_field_value,
+                                        $exportOptions,
+                                        $ID,
+                                        $entry->ID,
+                                        $article,
+                                        $xmlWriter,
+                                        $acfs,
+                                        $element_name,
+                                        $element_name_ns,
+                                        $fieldSnippet,
+                                        $field_options['group_id'],
+                                        $preview
+                                    );
+                                } catch (Exception $e) {
+                                    // Fallback: if ACF addon still fails, export the raw value
+                                    wp_all_export_write_article($article, $element_name, $sanitized_field_value);
+                                }
                             }
                         }
 
@@ -461,6 +500,7 @@ final class XmlExportCpt
                                 $entry_id = $entry->ID;
                             }
 
+                            $wpml_switched = false;
                             // switch to post language if WPML installed
                             if (class_exists('SitePress')) {
                                 $post_type = get_post_type($entry_id);
@@ -473,8 +513,7 @@ final class XmlExportCpt
                                     )
                                 );
                                 $language_code = empty($post_language_details->language_code) ? '' : $post_language_details->language_code;
-                                $current_language = apply_filters('wpml_current_language', null);
-                                do_action('wpml_switch_language', $language_code);
+                                $wpml_switched = \Wpae\WordPress\WpmlLanguage::switchTo($language_code);
                             }
 
                             $txes_list = get_the_terms($entry_id, $fieldValue);
@@ -520,10 +559,7 @@ final class XmlExportCpt
 
                             }
 
-                            // swith to current language if WPML installed
-                            if (class_exists('SitePress')) {
-                                do_action('wpml_switch_language', $current_language);
-                            }
+                            \Wpae\WordPress\WpmlLanguage::restore($wpml_switched);
                         }
 
                         break;
@@ -532,13 +568,34 @@ final class XmlExportCpt
 
                         if (!empty($fieldSql)) {
                             global $wpdb;
+                            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnsupportedPlaceholder,WordPress.DB.PreparedSQLPlaceholders.UnsupportedIdentifierPlaceholder,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- $fieldSql is admin-saved custom SQL from export template options (cc_sql); editing requires the manage_options capability; %%ID%% token is replaced with %d placeholder before being bound through $wpdb->prepare() with $entry->ID
                             $val = $wpdb->get_var($wpdb->prepare(stripcslashes(str_replace("%%ID%%", "%d", $fieldSql)), $entry->ID));
                             if (!empty($fieldPhp) and !empty($fieldCode)) {
                                 // if shortcode defined
                                 if (strpos($fieldCode, '[') === 0) {
                                     $val = do_shortcode(str_replace("%%VALUE%%", $val, $fieldCode));
                                 } else {
-                                    $val = eval('return ' . stripcslashes(str_replace("%%VALUE%%", $val, $fieldCode)) . ';');
+                                    $wpae_bound = array($val);
+                                    $wpae_snippet = str_replace("%%VALUE%%", wp_all_export_bound_placeholder(0), stripcslashes($fieldCode));
+                                    try {
+                                        // phpcs:ignore Generic.PHP.ForbiddenFunctions.Found -- intentional: evaluates the admin-authored PHP snippet; the SQL value is bound unless it is a plain literal
+                                        $val = eval('return ' . wp_all_export_bind_eval_values($wpae_snippet, $wpae_bound) . ';');
+                                    } catch (\ParseError $e) {
+                                        // An empty value pasted in the old way can leave invalid PHP; read it as null instead.
+                                        if (trim((string) $val) !== '') {
+                                            throw $e;
+                                        }
+                                        // phpcs:ignore Generic.PHP.ForbiddenFunctions.Found -- intentional: same snippet, value bound
+                                        $val = eval('return ' . wp_all_export_bind_eval_values($wpae_snippet) . ';');
+                                    } catch (\TypeError $e) {
+                                        // A non-numeric value where the snippet needs a number used to be coerced to its leading number instead of stopping the export.
+                                        if ( ! is_string($val) || is_numeric(trim($val))) {
+                                            throw $e;
+                                        }
+                                        $wpae_bound = array((float) $val);
+                                        // phpcs:ignore Generic.PHP.ForbiddenFunctions.Found -- intentional: same snippet, value coerced to a number
+                                        $val = eval('return ' . wp_all_export_bind_eval_values($wpae_snippet) . ';');
+                                    }
                                 }
                             }
                             wp_all_export_write_article($article, $element_name, apply_filters('pmxe_sql_field', $val, $element_name, $entry->ID));
@@ -766,6 +823,55 @@ final class XmlExportCpt
             self::$userData[$userId] = get_userdata($userId);
         }
         return self::$userData[$userId];
+    }
+
+    /**
+     * Sanitize ACF field values to prevent addon crashes from corrupted data
+     *
+     * @param mixed $field_value The field value from ACF
+     * @param array $field_options The field configuration
+     * @param string $field_label The field label
+     * @param int $entry_id The post ID for logging
+     * @return mixed Sanitized field value
+     */
+    private static function sanitizeAcfFieldValue($field_value, $field_options, $field_label, $entry_id) {
+        // If field value is null or empty, return as-is
+        if (empty($field_value) && $field_value !== 0 && $field_value !== '0') {
+            return $field_value;
+        }
+
+        $field_type = isset($field_options['type']) ? $field_options['type'] : 'unknown';
+
+        // Handle corrupted data where arrays became strings
+        if (is_string($field_value) && $field_value === 'Array') {
+            return '';
+        }
+
+        // Handle specific field types that expect arrays
+        switch ($field_type) {
+            case 'google_map':
+                if (is_string($field_value) && strpos($field_value, 'Array') === 0) {
+                    return null;
+                }
+                if (is_string($field_value) && $field_value !== 'Array') {
+                    return $field_value;
+                }
+                break;
+
+            case 'repeater':
+            case 'flexible_content':
+            case 'group':
+            case 'gallery':
+            case 'relationship':
+            case 'post_object':
+                if (is_string($field_value) && (strpos($field_value, 'Array') === 0 || $field_value === 'Array')) {
+                    return array();
+                }
+                break;
+        }
+
+        // For all other cases, return the value as-is
+        return $field_value;
     }
 }
 
